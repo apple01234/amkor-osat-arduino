@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<!--
+    THIS IS A TEMPLATE THAT SHOULD BE USED EVERY TIME AND MODIFIED.
+    WHAT TO KEEP:
+    ✓ Overall structure (header, sidebar, main content)
+    ✓ Anthropic branding (colors, fonts, layout)
+    ✓ Seed navigation section (always include this)
+    ✓ Self-contained artifact (everything inline)
+
+    WHAT TO CREATIVELY EDIT:
+    ✗ The p5.js algorithm (implement YOUR vision)
+    ✗ The parameters (define what YOUR art needs)
+    ✗ The UI controls (match YOUR parameters)
+
+    Let your philosophy guide the implementation.
+    The world is your oyster - be creative!
+-->
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Known Good · 제너러티브 아트</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Color Pickers */
+        .color-group {
+            margin-bottom: 16px;
+        }
+
+        .color-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            margin-bottom: 4px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-picker-container input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+
+        .color-value {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .canvas-area {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <!-- Headers (CUSTOMIZE THIS FOR YOUR ART) -->
+            <h1>Known Good</h1>
+            <div class="subtitle">웨이퍼 프로브가 다이를 하나씩 판정하고, 살아남은 양품 다이만 금선으로 바깥 세계와 이어진다. 씨앗마다 다른 로트의 수율 기록.</div>
+
+            <!-- Seed Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Seed</h3>
+                <input type="number" id="seed-input" class="seed-input" value="12345" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← Prev</button>
+                    <button class="button secondary" onclick="nextSeed()">Next →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ Random</button>
+            </div>
+
+            <!-- Parameters Section (CUSTOMIZE THIS FOR YOUR ART) -->
+            <div class="control-section">
+                <h3>Parameters</h3>
+
+                <div class="control-group">
+                    <label>다이 격자 (가로 개수)</label>
+                    <div class="slider-container">
+                        <input type="range" id="dieCount" min="14" max="44" step="1" value="28" oninput="updateParam('dieCount', this.value)">
+                        <span class="value-display" id="dieCount-value">28</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>결함 밀도 D₀ (/cm²)</label>
+                    <div class="slider-container">
+                        <input type="range" id="defectDensity" min="0" max="1.2" step="0.02" value="0.22" oninput="updateParam('defectDensity', this.value)">
+                        <span class="value-display" id="defectDensity-value">0.22</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>결함 뭉침 스케일</label>
+                    <div class="slider-container">
+                        <input type="range" id="clusterScale" min="0.5" max="6" step="0.1" value="2.2" oninput="updateParam('clusterScale', this.value)">
+                        <span class="value-display" id="clusterScale-value">2.2</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>본딩 와이어 수</label>
+                    <div class="slider-container">
+                        <input type="range" id="wireCount" min="0" max="240" step="4" value="140" oninput="updateParam('wireCount', this.value)">
+                        <span class="value-display" id="wireCount-value">140</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>프로브 속도 (다이/프레임)</label>
+                    <div class="slider-container">
+                        <input type="range" id="probeSpeed" min="1" max="40" step="1" value="6" oninput="updateParam('probeSpeed', this.value)">
+                        <span class="value-display" id="probeSpeed-value">6</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>실리콘 간섭색</label>
+                    <div class="slider-container">
+                        <input type="range" id="iridescence" min="0" max="1" step="0.05" value="0.75" oninput="updateParam('iridescence', this.value)">
+                        <span class="value-display" id="iridescence-value">0.75</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colors Section (OPTIONAL - CUSTOMIZE OR REMOVE) -->
+            <div class="control-section">
+                <h3>Colors</h3>
+
+                <div class="color-group">
+                    <label>본딩 와이어 (금선)</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="wireColor" value="#c9a24a" onchange="updateColor('wireColor', this.value)">
+                        <span class="color-value" id="wireColor-value">#c9a24a</span>
+                    </div>
+                </div>
+
+                <div class="color-group">
+                    <label>잉크 점 (불량 표시)</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="inkColor" value="#8c1c2a" onchange="updateColor('inkColor', this.value)">
+                        <span class="color-value" id="inkColor-value">#8c1c2a</span>
+                    </div>
+                </div>
+
+                <div class="color-group">
+                    <label>배경</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="bgColor" value="#0e0f12" onchange="updateColor('bgColor', this.value)">
+                        <span class="color-value" id="bgColor-value">#0e0f12</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Actions</h3>
+                <div class="button-row">
+                    <button class="button" onclick="initializeSystem()">↻ Regenerate</button>
+                    <button class="button" onclick="resetParameters()">Reset</button>
+                </div>
+                <div class="button-row" style="margin-top:8px">
+                    <button class="button secondary" onclick="saveCanvas('known-good-' + params.seed, 'png')">Download PNG</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">웨이퍼를 올리는 중…</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════════════
+        // GENERATIVE ART PARAMETERS - Known Good
+        // ═══════════════════════════════════════════════════════════════════════
+
+        let params = {
+            seed: 12345,
+            dieCount: 28,          // 웨이퍼 지름 방향 다이 개수 (300mm 웨이퍼 가정)
+            defectDensity: 0.22,   // D0, defects / cm²
+            clusterScale: 2.2,     // 결함이 뭉치는 공간 주파수
+            wireCount: 140,        // 본딩 와이어 수
+            probeSpeed: 6,         // 프레임당 판정하는 다이 수
+            iridescence: 0.75,     // 박막 간섭색 강도
+            wireColor: '#c9a24a',
+            inkColor: '#8c1c2a',
+            bgColor: '#0e0f12'
+        };
+
+        let defaultParams = {...params}; // Store defaults for reset
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // P5.JS GENERATIVE ART ALGORITHM
+        // ═══════════════════════════════════════════════════════════════════════
+
+        const CX = 600, CY = 600, R = 462;          // 웨이퍼 중심과 반지름
+        const LEAD_R0 = R + 58, LEAD_R1 = R + 96;   // 리드 링
+        const LEAD_N = 120;
+        // 실리콘 산화막 두께에 따라 바뀌는 간섭색 순서
+        const FILM = ['#1d2a63', '#34338f', '#5b47ad', '#2d6fae', '#2f9e9a', '#9fa152', '#c7853d', '#9c4f6e'];
+
+        let base;                // 판정 결과가 쌓이는 레이어
+        let dies = [], order = [], leads = [], wires = [], edgeCells = [];
+        let probeIdx = 0, wireFrame = 0, goodCount = 0, probedCount = 0;
+        let phase = 'probe';
+        let dieSide = 0;
+
+        function setup() {
+            let canvas = createCanvas(1200, 1200);
+            canvas.parent('canvas-container');
+            base = createGraphics(1200, 1200);
+            initializeSystem();
+
+            // Remove loading message
+            document.querySelector('.loading').style.display = 'none';
+        }
+
+        function filmColor(t) {
+            t = constrain(t, 0, 0.9999) * (FILM.length - 1);
+            const i = floor(t);
+            return lerpColor(color(FILM[i]), color(FILM[i + 1]), t - i);
+        }
+
+        // Murphy 수율 모델: Y = ((1 - e^(-AD)) / AD)^2
+        function murphyYield(AD) {
+            if (AD < 1e-6) return 1;
+            const v = (1 - Math.exp(-AD)) / AD;
+            return v * v;
+        }
+
+        function initializeSystem() {
+            // Seed the randomness for reproducibility
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+
+            const n = params.dieCount;
+            dieSide = (2 * R) / n;
+            const gap = max(1.4, dieSide * 0.07);       // 스크라이브 라인
+            const areaCm2 = sq(30 / n);                  // 300mm 웨이퍼 기준 다이 면적
+            const cs = params.clusterScale;
+
+            dies = []; edgeCells = [];
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c < n; c++) {
+                    const x0 = CX - R + c * dieSide, y0 = CY - R + r * dieSide;
+                    // 네 모서리가 모두 가장자리 제외 영역 안에 있어야 유효 다이
+                    let inside = true;
+                    for (const [px, py] of [[x0, y0], [x0 + dieSide, y0], [x0, y0 + dieSide], [x0 + dieSide, y0 + dieSide]]) {
+                        if (dist(px, py, CX, CY) > R - 7) inside = false;
+                    }
+                    if (!inside) {
+                        // 원에 걸린 가장자리 다이: 판정 대상이 아닌 부분 다이
+                        if (dist(x0 + dieSide / 2, y0 + dieSide / 2, CX, CY) < R + dieSide * 0.7) edgeCells.push({ x: x0 + gap / 2, y: y0 + gap / 2, w: dieSide - gap });
+                        continue;
+                    }
+
+                    const mx = x0 + dieSide / 2, my = y0 + dieSide / 2;
+                    const nx = (mx - CX) / R, ny = (my - CY) / R;
+                    const rad = sqrt(nx * nx + ny * ny);
+
+                    // 결함은 뭉치고(노이즈장), 가장자리에서 거칠어진다
+                    const cluster = noise(nx * cs + 17.3, ny * cs + 4.1) * 0.7 + noise(nx * cs * 2.7 + 90, ny * cs * 2.7) * 0.3;
+                    const localD = params.defectDensity * (0.15 + 2.4 * pow(cluster, 2.6)) + params.defectDensity * 1.6 * pow(rad, 7);
+                    const good = random() < murphyYield(areaCm2 * localD);
+
+                    // 산화막 두께 = 중심에서의 거리 + 느린 노이즈
+                    const t = 0.12 + rad * 0.62 + (noise(nx * 1.4 + 50, ny * 1.4 + 50) - 0.5) * 0.9 * params.iridescence;
+
+                    // 다이 안의 미세 배선 결
+                    const traces = [];
+                    const k = floor(random(3, 7));
+                    for (let i = 0; i < k; i++) {
+                        traces.push({ h: random() < 0.5, at: random(0.18, 0.82), a: random(0.08, 0.4), b: random(0.6, 0.92) });
+                    }
+                    // 손으로 찍은 듯한 잉크 점 윤곽
+                    const ink = [];
+                    for (let i = 0; i < 14; i++) ink.push(random(0.84, 1.14));
+
+                    dies.push({
+                        x: x0 + gap / 2, y: y0 + gap / 2, w: dieSide - gap, mx, my, r, c, rad, t, good, traces, ink,
+                        inkR: random(0.26, 0.34), inkOx: random(-0.06, 0.06), inkOy: random(-0.06, 0.06)
+                    });
+                }
+            }
+
+            // 뱀처럼 행을 왕복하는 프로브 순서
+            order = [];
+            const rowsMap = new Map();
+            for (const d of dies) {
+                if (!rowsMap.has(d.r)) rowsMap.set(d.r, []);
+                rowsMap.get(d.r).push(d);
+            }
+            let flip = false;
+            for (const r of [...rowsMap.keys()].sort((a, b) => a - b)) {
+                const row = rowsMap.get(r).sort((a, b) => a.c - b.c);
+                if (flip) row.reverse();
+                order.push(...row);
+                flip = !flip;
+            }
+
+            // 리드 링
+            leads = [];
+            for (let i = 0; i < LEAD_N; i++) leads.push({ a: (i / LEAD_N) * TWO_PI, lit: 0 });
+
+            planWires();
+
+            probeIdx = 0; probedCount = 0; goodCount = 0; wireFrame = 0;
+            phase = 'probe';
+            drawWaferBase();
+            loop();
+        }
+
+        function planWires() {
+            wires = [];
+            const goods = dies.filter(d => d.good && d.rad > 0.18);
+            // 바깥 다이일수록 리드에 가까워 선택될 확률이 높다
+            const pool = goods.map(d => ({ d, w: pow(d.rad, 2.2) * random(0.5, 1) })).sort((a, b) => b.w - a.w);
+            const used = new Set();
+            for (const { d } of pool) {
+                if (wires.length >= params.wireCount) break;
+                const ang = atan2(d.my - CY, d.mx - CX);
+                let li = ((round((ang / TWO_PI) * LEAD_N) % LEAD_N) + LEAD_N) % LEAD_N;
+                let pick = -1;
+                for (const o of [0, 1, -1, 2, -2, 3, -3]) {
+                    const j = (li + o + LEAD_N) % LEAD_N;
+                    if (!used.has(j)) { pick = j; break; }
+                }
+                if (pick < 0) continue;
+                used.add(pick);
+
+                const la = leads[pick].a;
+                const dir = createVector(cos(ang), sin(ang));
+                // 패드: 다이 중심에서 바깥 방향으로 다이 가장자리 근처
+                const p0 = createVector(d.mx, d.my).add(p5.Vector.mult(dir, d.w * 0.36));
+                const p3 = createVector(CX + cos(la) * (LEAD_R0 + 4), CY + sin(la) * (LEAD_R0 + 4));
+                const span = p5.Vector.dist(p0, p3);
+                const toLead = p5.Vector.sub(p3, p0).normalize();
+                const perp = createVector(-toLead.y, toLead.x);
+                const loopH = span * random(0.1, 0.2) * (random() < 0.5 ? -1 : 1);
+                const p1 = p5.Vector.add(p0, p5.Vector.mult(toLead, span * 0.18)).add(p5.Vector.mult(perp, loopH));
+                const p2 = p5.Vector.sub(p3, p5.Vector.mult(toLead, span * 0.32)).add(p5.Vector.mult(perp, loopH * 0.55));
+                wires.push({ p0, p1, p2, p3, lead: pick, delay: floor(random(0, 70)), dur: floor(random(36, 64)) });
+            }
+        }
+
+        function drawWaferBase() {
+            const g = base;
+            g.clear();
+            g.background(params.bgColor);
+            g.noStroke();
+
+            // 웨이퍼 원판: 바깥이 살짝 밝은 연마면
+            for (let i = 40; i >= 0; i--) {
+                const rr = R + 10 - i * 0.35;
+                g.fill(lerpColor(color('#30343b'), color('#1a1c21'), i / 40));
+                g.circle(CX, CY, rr * 2);
+            }
+            // 노치 (아래쪽 V 홈)
+            g.fill(params.bgColor);
+            g.triangle(CX - 9, CY + R + 11, CX + 9, CY + R + 11, CX, CY + R - 4);
+
+            // 가장자리 부분 다이: 웨이퍼 원 안쪽으로 잘라서 흐리게
+            g.drawingContext.save();
+            g.drawingContext.beginPath();
+            g.drawingContext.arc(CX, CY, R + 6, 0, Math.PI * 2);
+            g.drawingContext.clip();
+            for (const e of edgeCells) {
+                g.fill(255, 255, 255, 14);
+                g.rect(e.x, e.y, e.w, e.w, e.w * 0.06);
+            }
+            g.drawingContext.restore();
+
+            // 아직 판정 전인 다이 (스크라이브 격자만 보이는 상태)
+            for (const d of dies) {
+                g.fill(255, 255, 255, 9);
+                g.rect(d.x, d.y, d.w, d.w, d.w * 0.06);
+            }
+
+            // 리드 링 (아직 연결 전이라 어둡다)
+            g.strokeCap(SQUARE);
+            for (const l of leads) {
+                g.stroke(lerpColor(color(params.bgColor), color(params.wireColor), 0.22));
+                g.strokeWeight(((TWO_PI * LEAD_R0) / LEAD_N) * 0.42);
+                g.line(CX + cos(l.a) * LEAD_R0, CY + sin(l.a) * LEAD_R0, CX + cos(l.a) * LEAD_R1, CY + sin(l.a) * LEAD_R1);
+            }
+            g.noStroke();
+        }
+
+        function renderDie(d) {
+            const g = base;
+            const film = lerpColor(color('#3c4049'), filmColor(d.t), 0.35 + 0.65 * params.iridescence);
+            const col = d.good ? film : lerpColor(film, color(params.bgColor), 0.66);
+
+            g.noStroke();
+            g.fill(col);
+            g.rect(d.x, d.y, d.w, d.w, d.w * 0.06);
+
+            // 왼쪽 위 빛 받는 모서리
+            g.stroke(lerpColor(col, color(255), d.good ? 0.35 : 0.12));
+            g.strokeWeight(max(0.8, d.w * 0.03));
+            g.line(d.x + d.w * 0.08, d.y + 1, d.x + d.w * 0.92, d.y + 1);
+
+            // 미세 배선 결
+            g.stroke(red(col) + 60, green(col) + 60, blue(col) + 60, d.good ? 120 : 45);
+            g.strokeWeight(max(0.6, d.w * 0.022));
+            for (const tr of d.traces) {
+                if (tr.h) g.line(d.x + d.w * tr.a, d.y + d.w * tr.at, d.x + d.w * tr.b, d.y + d.w * tr.at);
+                else g.line(d.x + d.w * tr.at, d.y + d.w * tr.a, d.x + d.w * tr.at, d.y + d.w * tr.b);
+            }
+            g.noStroke();
+
+            if (!d.good) {
+                // 잉크 점
+                const ix = d.x + d.w * (0.5 + d.inkOx), iy = d.y + d.w * (0.5 + d.inkOy), ir = d.w * d.inkR;
+                g.fill(params.inkColor);
+                g.beginShape();
+                for (let i = 0; i < d.ink.length; i++) {
+                    const a = (i / d.ink.length) * TWO_PI;
+                    g.curveVertex(ix + cos(a) * ir * d.ink[i], iy + sin(a) * ir * d.ink[i]);
+                }
+                for (let i = 0; i < 3; i++) {
+                    const a = (i / d.ink.length) * TWO_PI;
+                    g.curveVertex(ix + cos(a) * ir * d.ink[i], iy + sin(a) * ir * d.ink[i]);
+                }
+                g.endShape(CLOSE);
+                g.fill(255, 255, 255, 28);
+                g.circle(ix - ir * 0.3, iy - ir * 0.32, ir * 0.42);
+            }
+        }
+
+        function drawProbe(d) {
+            // 탐침: 오른쪽 위 프로브 카드에서 내려오는 바늘
+            const tipX = d.mx, tipY = d.my;
+            stroke(220, 225, 235, 150);
+            strokeWeight(1.3);
+            line(tipX, tipY, tipX + 240, tipY - 300);
+            stroke(220, 225, 235, 60);
+            line(tipX + 4, tipY - 1, tipX + 252, tipY - 296);
+            noFill();
+            stroke(255, 255, 255, 90);
+            strokeWeight(1);
+            rect(d.x - 2, d.y - 2, d.w + 4, d.w + 4, d.w * 0.08);
+            noStroke();
+            fill(255, 255, 255, 40);
+            circle(tipX, tipY, 18);
+            fill(255);
+            circle(tipX, tipY, 4);
+        }
+
+        function wirePoint(w, t) {
+            return [
+                bezierPoint(w.p0.x, w.p1.x, w.p2.x, w.p3.x, t),
+                bezierPoint(w.p0.y, w.p1.y, w.p2.y, w.p3.y, t)
+            ];
+        }
+
+        function drawWire(w, prog) {
+            const steps = 48, last = max(1, floor(steps * prog));
+            const wc = color(params.wireColor);
+            noFill();
+            // 그림자
+            stroke(0, 0, 0, 90);
+            strokeWeight(3);
+            beginShape();
+            for (let i = 0; i <= last; i++) { const [x, y] = wirePoint(w, i / steps); vertex(x + 1.5, y + 2); }
+            endShape();
+            // 금선
+            stroke(wc);
+            strokeWeight(1.6);
+            beginShape();
+            for (let i = 0; i <= last; i++) { const [x, y] = wirePoint(w, i / steps); vertex(x, y); }
+            endShape();
+            // 하이라이트
+            stroke(lerpColor(wc, color(255), 0.6));
+            strokeWeight(0.6);
+            beginShape();
+            for (let i = 0; i <= last; i++) { const [x, y] = wirePoint(w, i / steps); vertex(x - 0.4, y - 0.5); }
+            endShape();
+            // 패드의 볼 본드
+            noStroke();
+            fill(wc);
+            circle(w.p0.x, w.p0.y, 4.2);
+            if (prog >= 1) {
+                fill(lerpColor(wc, color(255), 0.25));
+                ellipse(w.p3.x, w.p3.y, 5, 5);
+            }
+        }
+
+        function drawLeadsLit() {
+            strokeCap(SQUARE);
+            strokeWeight(((TWO_PI * LEAD_R0) / LEAD_N) * 0.42);
+            for (const l of leads) {
+                if (l.lit <= 0) continue;
+                stroke(lerpColor(lerpColor(color(params.bgColor), color(params.wireColor), 0.22), color(params.wireColor), l.lit));
+                line(CX + cos(l.a) * LEAD_R0, CY + sin(l.a) * LEAD_R0, CX + cos(l.a) * LEAD_R1, CY + sin(l.a) * LEAD_R1);
+            }
+            noStroke();
+        }
+
+        function drawReadout() {
+            const total = dies.length;
+            const y = probedCount ? (goodCount / probedCount) * 100 : 0;
+            noStroke();
+            fill(255, 255, 255, 120);
+            textFont('Courier New');
+            textSize(15);
+            textAlign(LEFT, BASELINE);
+            text(`LOT ${String(params.seed).padStart(6, '0')}   ${params.dieCount}×${params.dieCount}   D0 ${params.defectDensity.toFixed(2)}/cm²`, 40, 1150);
+            text(`PROBED ${probedCount}/${total}   KGD ${goodCount}   YIELD ${y.toFixed(1)}%`, 40, 1172);
+        }
+
+        function draw() {
+            if (phase === 'probe') {
+                for (let i = 0; i < params.probeSpeed && probeIdx < order.length; i++) {
+                    const d = order[probeIdx++];
+                    renderDie(d);
+                    probedCount++;
+                    if (d.good) goodCount++;
+                }
+                image(base, 0, 0);
+                if (probeIdx < order.length) drawProbe(order[probeIdx]);
+                else phase = wires.length ? 'bond' : 'done';
+            } else if (phase === 'bond') {
+                wireFrame++;
+                image(base, 0, 0);
+                let finished = true;
+                for (const w of wires) {
+                    const prog = constrain((wireFrame - w.delay) / w.dur, 0, 1);
+                    if (prog < 1) finished = false;
+                    leads[w.lead].lit = prog >= 1 ? min(1, leads[w.lead].lit + 0.08) : 0;
+                }
+                drawLeadsLit();
+                for (const w of wires) {
+                    const prog = constrain((wireFrame - w.delay) / w.dur, 0, 1);
+                    if (prog > 0) drawWire(w, easeInOut(prog));
+                }
+                if (finished && leads.every(l => l.lit === 0 || l.lit >= 1)) phase = 'done';
+            } else {
+                image(base, 0, 0);
+                drawLeadsLit();
+                for (const w of wires) drawWire(w, 1);
+                drawReadout();
+                noLoop();
+                return;
+            }
+            drawReadout();
+        }
+
+        function easeInOut(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // UI CONTROL HANDLERS
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function updateParam(paramName, value) {
+            params[paramName] = parseFloat(value);
+            document.getElementById(paramName + '-value').textContent = value;
+            if (paramName === 'probeSpeed') return; // 속도만 바뀌면 다시 그릴 필요 없음
+            initializeSystem();
+        }
+
+        function updateColor(colorId, value) {
+            params[colorId] = value;
+            document.getElementById(colorId + '-value').textContent = value;
+            initializeSystem();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // SEED CONTROL FUNCTIONS - ALWAYS KEEP THESE
+        // ═══════════════════════════════════════════════════════════════════════
+
+        function updateSeedDisplay() {
+            document.getElementById('seed-input').value = params.seed;
+        }
+
+        function updateSeed() {
+            let input = document.getElementById('seed-input');
+            let newSeed = parseInt(input.value);
+            if (newSeed && newSeed > 0) {
+                params.seed = newSeed;
+                initializeSystem();
+            } else {
+                // Reset to current seed if invalid
+                updateSeedDisplay();
+            }
+        }
+
+        function previousSeed() {
+            params.seed = Math.max(1, params.seed - 1);
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function nextSeed() {
+            params.seed = params.seed + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function randomSeedAndUpdate() {
+            params.seed = Math.floor(Math.random() * 999999) + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function resetParameters() {
+            params = {...defaultParams};
+
+            // Update UI elements
+            for (const k of ['dieCount', 'defectDensity', 'clusterScale', 'wireCount', 'probeSpeed', 'iridescence', 'wireColor', 'inkColor', 'bgColor']) {
+                document.getElementById(k).value = params[k];
+                document.getElementById(k + '-value').textContent = params[k];
+            }
+
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        // Initialize UI on load
+        window.addEventListener('load', function() {
+            updateSeedDisplay();
+        });
+    </script>
+</body>
+</html>
