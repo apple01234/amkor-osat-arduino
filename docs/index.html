@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini Fab 구현 가이드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 면접 발표팀이 보고 따라 만드는 기술 가이드
+   IDEA 후공정 라인의 공정 흐름도: 스테이션이 한 줄로 서 있고 트레이(Lot)가 지나간다
+   PICTURE 그 라인 자체가 돌아가는 시뮬레이터(웨이퍼 맵, 패키지, 본딩 게이지, 분류 서보, 조회 리더)
+   COLOUR 흰 바탕, 먹색 글자, 리드프레임 구리색이 라인을 이끌고, 판정색(양품 녹색, 불량 빨강, 홀드 황색)
+   TYPE IBM Plex Sans KR + 장비 화면만 IBM Plex Mono
+   LAYOUT 위: 제목 한 줄 + 라인 5칸 전폭 / 아래: 조작반·OLED | 대시보드. 폰에서는 한 줄씩 쌓음 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1113);--ink:light-dark(#15181c,#e8eaed);--mute:light-dark(#5b636c,#9aa3ad);--rule:light-dark(#e4e0da,#2a2e33);--panel:light-dark(#f6f3ef,#171a1e);--cu:light-dark(#b4632a,#e0904f);--emc:light-dark(#202326,#060708);--ok:light-dark(#1f8a4c,#45c07a);--bad:light-dark(#c8323a,#ff5d63);--hold:light-dark(#b97f00,#f2b632);--q:light-dark(#d9dde3,#2c333b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:26px;line-height:1.2;letter-spacing:-.01em;margin:0 0 14px}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px}
+a{color:var(--cu)}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.top p{color:var(--mute);margin:0;max-width:60ch}
+.line{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:14px;background:var(--panel);border-radius:10px;border-top:4px solid var(--cu)}
+.st{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.st h3{font-size:15px}
+.st small{color:var(--mute);font-size:13px;line-height:1.35}
+.pad{height:30px;border:2px dashed var(--rule);border-radius:6px;display:grid;place-items:center;font-size:13px;color:var(--mute);transition:background .3s}
+.pad.hit{background:color-mix(in srgb,var(--cu) 25%,transparent);border-color:var(--cu);color:var(--ink)}
+.tok{position:absolute;left:0;top:0;width:58px;height:24px;margin:-12px 0 0 -29px;border-radius:5px;background:var(--emc);color:#fff;font:500 11px/24px "IBM Plex Mono",monospace;text-align:center;box-shadow:0 2px 0 var(--cu);transition:left .6s ease,top .6s ease;pointer-events:none;opacity:0}
+.wafer{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;aspect-ratio:1;max-width:150px;width:100%;margin:0 auto}
+.wafer i{border-radius:2px}
+.wafer i.N{background:transparent}.wafer i.Q{background:var(--q)}.wafer i.G{background:var(--ok)}.wafer i.B{background:var(--bad)}.wafer i.P{background:var(--ink)}
+.pkg,.arm{width:100%;height:auto;display:block}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--q)}
+.meter .spec{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 45%,transparent)}
+.meter .nd{position:absolute;top:-5px;width:4px;height:24px;margin-left:-2px;border-radius:2px;background:var(--ink);transition:left .2s}
+.big{font:700 26px/1 "IBM Plex Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;font-size:12px}
+.bins b{display:block;font-size:18px}
+.bins div{border-radius:5px;padding:3px 0;background:var(--panel)}
+.cap{margin:10px 0 0;min-height:48px;padding:10px 14px;border-radius:8px;background:var(--emc);color:#fff;font-weight:600;display:flex;gap:10px;align-items:center}
+.cap span{color:var(--cu);font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.deck{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:14px;margin-top:14px}
+.ctl{display:flex;flex-direction:column;gap:10px}
+.box{border:1px solid var(--rule);border-radius:8px;padding:12px}
+.box h3{font-size:14px;color:var(--mute);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:7px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--cu)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+button.pri{background:var(--cu);border-color:var(--cu);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+select{flex:1}
+input[type=range]{width:100%;accent-color:var(--cu);height:32px}
+.oled{background:#000;color:#9fe8ff;border-radius:6px;padding:10px 12px;font:500 13px/1.35 "IBM Plex Mono",monospace;min-height:96px;border:6px solid #1b1d20}
+.oled .l1{font-size:22px;line-height:1.2;margin:4px 0}
+.leds{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
+.leds i{width:16px;height:16px;border-radius:50%;background:var(--q)}
+.leds i.on.r{background:var(--bad);box-shadow:0 0 10px var(--bad)}.leds i.on.y{background:var(--hold);box-shadow:0 0 10px var(--hold)}.leds i.on.g{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-content:start}
+.fig{position:relative;min-height:190px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-size:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#lots td:first-child{white-space:nowrap}
+tbody tr.pick{cursor:pointer}
+tbody tr.hand td:first-child{box-shadow:inset 4px 0 var(--cu);font-weight:700}
+.tag{display:inline-block;padding:0 7px;border-radius:4px;font-size:12px;font-weight:700;line-height:20px;white-space:nowrap}
+.WAIT{background:var(--q)}.RUN{background:var(--q)}.HOLD{background:var(--hold);color:#000}.PASS{background:var(--ok);color:#fff}.FAIL{background:var(--bad);color:#fff}
+.cause{margin-top:8px;padding:10px 12px;border-left:4px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);border-radius:0 6px 6px 0}
+.empty{color:var(--mute);font-size:14px}
+.nav{display:flex;gap:6px 18px;overflow-x:auto;padding:10px max(4vw,16px);border-block:1px solid var(--rule);font-size:15px;white-space:nowrap}
+.nav a{flex:none;color:var(--ink);text-decoration:none}
+.nav a:hover{color:var(--cu)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5;background:var(--bg)}}
+.alt{background:var(--panel)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px 32px}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:14px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+ol.steps li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--cu);color:#fff;font-weight:700;font-size:18px}
+ol.steps ul{margin:4px 0 0;padding-left:18px}
+pre{overflow-x:auto;background:var(--emc);color:#e8eaed;padding:12px 14px;border-radius:8px;font:500 13px/1.5 "IBM Plex Mono",monospace;margin:0}
+code{font-family:"IBM Plex Mono",monospace;font-size:.92em;overflow-wrap:anywhere}
+.copy{float:right;min-height:32px;font-size:13px;margin:-2px 0 6px 8px}
+video{width:100%;border-radius:10px;background:#000;display:block}
+.note{font-size:14px;color:var(--mute)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:980px){.line{grid-template-columns:repeat(3,minmax(0,1fr))}.deck{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.line{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}#s-query{grid-column:1/-1}.dash{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){.tok,.meter .nd,.arm g{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band" id="sim">
+<div class="wrap">
+<div class="top">
+<h1>AMKOR Mini Fab 구현 가이드</h1>
+<p>ESP32 하나로 만드는 후공정 라인 모형입니다. 아래 라인은 실제 펌웨어와 같은 판정 기준으로 동작하는 시뮬레이터예요. <b>자동 시연</b>을 누르거나 직접 Lot을 넣어 보세요.</p>
+</div>
+
+<div class="line" id="line">
+<div class="st" id="s-wafer"><h3>① 웨이퍼 맵</h3><div class="wafer" id="wafer"></div><small id="kgd"></small></div>
+<div class="st" id="s-pkg"><h3>② 칩렛 패키징</h3><svg class="pkg" id="pkg" viewBox="0 0 160 96"></svg><small id="pkgtxt">트레이 없음</small></div>
+<div class="st" id="s-bond"><h3>③ 본딩 + 자동 홀드</h3><div><span class="big" id="temp"></span></div><div class="meter" id="meter"><div class="spec"></div><div class="nd"></div></div><small>관리 한계 185~215°C</small><div class="pad" id="pad-bond">본딩 리더</div></div>
+<div class="st" id="s-test"><h3>④ 파이널 테스트</h3><svg class="arm" id="arm" viewBox="0 0 160 74"></svg><div class="bins" id="bins"></div><div class="pad" id="pad-test">테스트 리더</div></div>
+<div class="st" id="s-query"><h3>⑤ 이력 조회</h3><small>불량 Lot을 찍으면 대시보드에 원인이 뜹니다. 면접관이 직접 찍는 곳.</small><div class="pad" id="pad-query" style="height:64px">조회 리더</div></div>
+<div class="tok" id="tok"></div>
+</div>
+<div class="cap" id="cap" aria-live="polite"><span>READY</span><div>자동 시연을 누르면 3분 시연 시나리오를 1분 안에 보여줍니다.</div></div>
+
+<div class="deck">
+<div class="ctl">
+<div class="oled" id="oled"></div>
+<div class="leds"><i class="r" id="led-r"></i><i class="y" id="led-y"></i><i class="g" id="led-g"></i><span>상태 LED</span></div>
+<div class="box">
+<h3>Lot 투입</h3>
+<div class="row"><select id="ltype" aria-label="패키지 종류"><option value="STD">일반 패키지</option><option value="2.5D">2.5D 칩렛 패키지</option></select>
+<select id="ldef" aria-label="숨은 불량"><option value="ok">정상</option><option value="open">오픈 불량</option><option value="short">숏 불량</option></select></div>
+<div class="row" style="margin-top:6px"><button class="pri" id="bnew">새 Lot 투입</button></div>
+<p class="note" style="margin:6px 0 0" id="hand">손에 든 트레이: 없음 (Lot 목록에서 행을 누르면 집습니다)</p>
+</div>
+<div class="box">
+<h3>NFC 리더에 찍기</h3>
+<div class="row"><button id="b-bond">③ 본딩</button><button id="b-test">④ 테스트</button><button id="b-query">⑤ 조회</button></div>
+</div>
+<div class="box">
+<h3>본딩 온도 노브</h3>
+<input type="range" id="knob" min="150" max="250" step="0.5" value="200" aria-label="본딩 온도">
+</div>
+<div class="row"><button class="pri" id="bdemo">자동 시연 ▶</button><button id="breset">리셋 (새 웨이퍼)</button></div>
+</div>
+<div class="dash">
+<div class="box" style="grid-column:1/-1"><h3>③ 본딩 온도 관리도 (최근 60초)</h3><div class="fig"><svg id="spc"></svg></div></div>
+<div class="box"><h3>Lot 목록</h3><div class="scroll"><table class="stack"><thead><tr><th>Lot</th><th>종류</th><th>상태</th><th>Bin</th><th>본딩</th><th>테스트</th></tr></thead><tbody id="lots"></tbody></table></div></div>
+<div class="box"><h3>⑤ 선택한 Lot 이력</h3><div id="detail"><p class="empty">조회 리더에 트레이를 찍으면 이력과 원인이 나타납니다.</p></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<nav class="nav" aria-label="목차"><a href="#video">시연 영상</a><a href="#parts">구성과 배선</a><a href="#build">만드는 순서</a><a href="#script">시연 대본</a><a href="#code">코드 구조</a><a href="#trouble">문제 해결</a></nav>
+
+<section class="band" id="video"><div class="wrap two">
+<div><h2>시연 영상</h2><p>위 시뮬레이터의 <b>자동 시연</b>을 녹화한 영상입니다. 실제 하드웨어 촬영본이 아니라 <b>동작 흐름을 미리 보여주는 시뮬레이션</b>이에요. 팀원들이 "무엇을 만들 것인가"를 같은 그림으로 이해하는 용도로 쓰고, 실물 영상은 D11~12에 직접 찍어 이 자리를 바꾸세요.</p>
+<p class="note">재생이 안 되면 저장소의 <code>docs/demo.mp4</code>를 내려받아 보세요.</p></div>
+<video src="demo.mp4" controls muted playsinline preload="metadata"></video>
+</div></section>
+
+<section class="band alt" id="parts"><div class="wrap">
+<h2>구성과 배선: ESP32 하나에 모두 연결</h2>
+<p>납땜 없이 브레드보드와 점퍼선으로만 연결합니다. 핀 번호는 <code>firmware/osat_line/config.h</code>와 같고, 보드를 바꾸면 그 파일만 고치면 됩니다.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>부품</th><th>부품 쪽 핀</th><th>ESP32 GPIO</th><th>전원</th><th>주의</th></tr></thead><tbody id="wire"></tbody></table></div>
+<div class="two" style="margin-top:20px">
+<div><h3>오픈/숏 측정 회로</h3>
+<pre>3.3V ── [기준 저항 10kΩ] ──┬── GPIO35 (ADC)
+                            │
+                      [패키지 리드 2개]
+                            │
+                           GND</pre>
+<p class="note" style="margin-top:8px">측정 전압 = 3.3V × R / (R + 10kΩ). 양품 10kΩ ≈ 1650mV, 숏 ≈ 0mV, 오픈 ≈ 3100mV 이상.</p></div>
+<div><h3>패키지 만들기</h3>
+<div class="scroll"><table><thead><tr><th>종류</th><th>속에 넣는 것</th><th class="n">예상 전압</th><th>Bin</th></tr></thead><tbody>
+<tr><td>일반 · 정상</td><td>10kΩ 1개</td><td class="n">1650mV</td><td>1 양품</td></tr>
+<tr><td>일반 · 오픈</td><td>10kΩ, 다리 한쪽 끊음</td><td class="n">3100mV+</td><td>3 OPEN</td></tr>
+<tr><td>일반 · 숏</td><td>점퍼선(0Ω)</td><td class="n">0mV</td><td>3 SHORT</td></tr>
+<tr><td>2.5D · 정상</td><td>3.3kΩ 3개 직렬</td><td class="n">1640mV</td><td>1 양품</td></tr>
+<tr><td>2.5D · 칩렛 1개 숏</td><td>3.3kΩ 2개 + 점퍼 1개</td><td class="n">1310mV</td><td>2 값 이탈</td></tr>
+</tbody></table></div></div>
+</div>
+</div></section>
+
+<section class="band" id="build"><div class="wrap two">
+<div><h2>만드는 순서: 모듈을 하나씩 살리고 마지막에 합친다</h2>
+<p>4명이 ESP32를 하나씩 들고 자기 모듈만 먼저 살립니다. 모듈이 혼자 동작해야 합칠 때 문제가 어디서 생겼는지 바로 보여요.</p>
+<p class="note">일정 기준: D1~2 준비, D3~7 모듈, D8~10 통합(D10 기능 동결), D11~12 외관·촬영, D13~14 리허설.</p></div>
+<ol class="steps">
+<li><div><h3>개발 환경 (전원)</h3><ul><li>Arduino IDE 2 설치 → 보드 매니저에서 <b>esp32 by Espressif Systems</b> 설치 → 보드 <b>ESP32 Dev Module</b></li><li>라이브러리 매니저: <b>MFRC522</b>, <b>Adafruit NeoPixel</b>, <b>Adafruit SSD1306</b>(GFX 함께), <b>ESP32Servo</b></li><li>업로드가 안 되면 데이터 케이블인지 확인하고, 업로드 중 BOOT 버튼을 누르고 있기</li></ul></div></li>
+<li><div><h3>① 웨이퍼 맵 (A)</h3><ul><li>매트릭스 DIN → GPIO4, 전원은 5V 어댑터, GND 공통</li><li>켜면 파란 칸이 하나씩 검사되며 녹색/빨강으로 바뀌면 성공</li><li>줄마다 방향이 뒤집혀 보이면 <code>MATRIX_SERPENTINE = true</code></li></ul></div></li>
+<li><div><h3>③ 본딩 노브 + OLED (A)</h3><ul><li>노브 가운데 다리 → GPIO34, 양끝 → 3.3V와 GND</li><li>OLED에 온도가 뜨고, 185~215°C를 벗어나면 OUT 표시</li></ul></div></li>
+<li><div><h3>④ 테스트 + 서보 (B)</h3><ul><li>위 측정 회로를 만들고 패키지 5종을 꽂아 시리얼 모니터 값 기록</li><li>잰 값으로 <code>TEST_PASS_LO_MV</code>, <code>TEST_PASS_HI_MV</code>를 조정. 이 표가 면접 답변 근거가 됩니다</li><li>서보 각도(30°/90°/150°)에 맞춰 Bin 칸 위치 잡기</li></ul></div></li>
+<li><div><h3>⑤ NFC 리더 3개 (C)</h3><ul><li>SCK 18, MISO 19, MOSI 23, RST 27은 셋이 공유, SDA(SS)만 5·16·17로 따로</li><li>RC522는 반드시 <b>3.3V</b>에 연결 (5V 금지)</li><li>시리얼 모니터에 찍힌 UID를 <code>lot.cpp</code>의 KNOWN 표에 적어 Lot 이름과 종류 지정</li></ul></div></li>
+<li><div><h3>대시보드 + 통합 (C, 전원)</h3><ul><li>휴대폰으로 Wi-Fi <b>AMKOR-MINI-FAB</b>(비번 osat1234) 접속 → <b>192.168.4.1</b></li><li>시연 시나리오가 처음부터 끝까지 한 번에 돌면 통합 완료</li></ul></div></li>
+</ol>
+</div></section>
+
+<section class="band alt" id="script"><div class="wrap">
+<h2>시연 대본: 3분, 불량 하나를 끝까지 따라간다</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>시간</th><th>손에 든 것 / 조작</th><th>보여줄 것</th><th>말할 것</th></tr></thead><tbody id="scr"></tbody></table></div>
+</div></section>
+
+<section class="band" id="code"><div class="wrap two">
+<div><h2>코드 구조: 모듈마다 파일 하나</h2>
+<p>각 모듈은 <code>xxxSetup()</code>과 <code>xxxLoop()</code>만 밖으로 내놓고, 메인 <code>osat_line.ino</code>가 순서대로 부릅니다. 판정 기준과 핀은 전부 <code>config.h</code> 한 곳에 있어요.</p>
+<p>코드: 저장소 <code>firmware/osat_line/</code></p></div>
+<div class="scroll"><table><thead><tr><th>파일</th><th>담당</th><th>하는 일</th></tr></thead><tbody id="files"></tbody></table></div>
+</div>
+<div class="wrap" style="margin-top:20px"><h3>Lot 하나의 데이터 (대시보드 <code>/api/state</code>의 일부)</h3>
+<button class="copy" id="bcopy">복사</button>
+<pre id="json">{ "name": "LOT-0042", "uid": "04A1B2C3D4E580", "type": "2.5D", "state": "HOLD", "bin": 0,
+  "steps": [ { "st": "BOND",  "t": 41, "v": 228.0, "ok": false },
+             { "st": "BLOCK", "t": 47, "v": 0.0,   "ok": false } ] }</pre>
+</div></section>
+
+<section class="band alt" id="trouble"><div class="wrap">
+<h2>문제 해결</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>증상</th><th>먼저 볼 것</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">시뮬레이터의 판정 기준은 펌웨어 <code>config.h</code>와 같습니다. 실제 ADC 값은 보드마다 달라 측정 후 조정이 필요합니다.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LCL=185,UCL=215,TGT=200,KMIN=150,KMAX=250;
+const T={short:200,open:2900,lo:1450,hi:1850};
+const ANG=[90,30,90,150];
+const NAMES={BOND:'본딩',TEST:'파이널 테스트',BLOCK:'테스트 투입 차단 (HOLD)',ROUTE:'공정 순서 오류'};
+const S={t0:Date.now(),lots:[],sel:null,hand:null,knob:200,live:[],wafer:[],bad:[],probe:-1,msg:null,led:'',bins:[0,0,0,0],seq:41,arm:90,busy:false};
+const now=()=>Math.floor((Date.now()-S.t0)/1000);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- 정적 표 ---------- */
+const WIRE=[['8×8 LED 매트릭스','DIN','4','5V 어댑터','밝기 40 이하로 제한'],['OLED 0.96″','SDA / SCL','21 / 22','3.3V','I2C 주소 0x3C'],['RC522 ×3 (공통)','SCK / MISO / MOSI / RST','18 / 19 / 23 / 27','3.3V','5V 연결 금지'],['RC522 본딩·테스트·조회','SDA(SS)','5 · 16 · 17','3.3V','리더마다 하나씩'],['SG90 서보','신호(주황)','13','5V 어댑터','GND 공통'],['본딩 노브 10kΩ','가운데 다리','34','3.3V','ADC1만 사용'],['오픈/숏 측정','기준저항과 패키지 사이','35','3.3V','ADC1만 사용'],['능동 부저','+','25','3.3V',''],['LED 빨 / 노 / 초','+ (220Ω 경유)','26 / 32 / 33','',''],['리셋 버튼','한쪽','14','다른 쪽은 GND','내부 풀업']];
+$('#wire').innerHTML=WIRE.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+const SCR=[['0:00','(손 비움)','① 웨이퍼 맵 프로브','불량 다이를 패키징 전에 걸러내는 이유: 칩렛 4개면 수율이 0.95⁴ ≈ 81%로 떨어집니다'],['0:30','LOT-0041 일반','③ 본딩 → ④ BIN 1','정상 흐름. 모든 공정 기록이 Lot에 쌓입니다'],['1:00','노브를 228°C로','관리도에 이탈 점','공정 변수가 관리 상한을 넘었습니다'],['1:15','LOT-0042 2.5D','③ 본딩 → AUTO HOLD','시스템이 자동으로 Lot을 멈춥니다 (풀오토메이션)'],['1:35','LOT-0042를 테스트에','투입 차단 경고','사람이 실수해도 불량이 다음 공정으로 못 갑니다'],['1:55','노브 복구, LOT-0043 2.5D','④ BIN 2 값 이탈','칩렛 하나만 불량이어도 패키지 전체가 폐기됩니다'],['2:25','면접관이 LOT-0042 조회','대시보드 원인 추적','"본딩 온도 228°C, 관리 한계 이탈 → 자동 HOLD"'],['2:45','—','마무리 장표','현장이라면 인터락 → 8D → 재발 방지']];
+$('#scr').innerHTML=SCR.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+const FILES=[['config.h','전원','핀 번호, 관리 한계, 판정 전압, 서보 각도'],['osat_line.ino','전원','스테이션 동작(본딩·테스트·조회), 리셋 버튼'],['wafermap.*','A','8×8 웨이퍼 맵 프로브 연출, KGD 집계'],['bond.*','A','노브 → 온도, 1초마다 관리도 데이터'],['io.*','A','OLED, 상태 LED, 부저, 버튼'],['tester.*','B','오픈/숏 측정, Bin 판정, 서보 분류'],['trace.*','C','RC522 3개 돌아가며 읽기'],['lot.*','C','Lot 등록, 공정 이력, 상태'],['web.* / web_page.h','C','Wi-Fi AP, /api/state JSON, 대시보드 페이지']];
+$('#files').innerHTML=FILES.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+const TB=[['업로드가 안 됨','데이터 전송용 USB 케이블인지, 업로드 중 BOOT 버튼을 누르고 있는지'],['OLED가 안 켜짐','시리얼에 "OLED를 찾지 못함"이 뜨면 SDA/SCL 순서와 3.3V 확인. 주소가 0x3D인 제품도 있음'],['RFID 리더 버전이 Unknown','그 리더의 SDA(SS) 선과 3.3V 확인. 세 리더의 RST는 27번 하나로 묶여야 함'],['같은 태그가 계속 찍힘','정상이라면 한 번만 읽힘. 태그를 떼었다가 다시 대야 다시 읽힘'],['LED가 깜빡이다 ESP32가 재부팅','매트릭스·서보 전원을 USB가 아닌 5V 어댑터로, GND는 공통으로'],['Wi-Fi가 안 보임','시리얼 모니터의 [WEB] 줄 확인. 휴대폰이 "인터넷 없음" 경고를 띄워도 연결 유지'],['테스트 값이 튐','패키지 리드가 브레드보드에 끝까지 꽂혔는지. 판정 구간을 실측값 기준으로 넓히기'],['노브를 돌려도 온도가 그대로','노브가 34번(ADC1)에 있는지. Wi-Fi를 켜면 ADC2 핀은 아날로그 입력이 안 됨']];
+$('#tb').innerHTML=TB.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('');
+
+/* ---------- 웨이퍼 ---------- */
+const wEl=$('#wafer');wEl.innerHTML='<i></i>'.repeat(64);
+function newWafer(){S.wafer=[];S.bad=[];for(let i=0;i<64;i++){const dx=i%8-3.5,dy=(i>>3)-3.5;S.wafer.push(dx*dx+dy*dy<=16?'Q':'N');S.bad.push(Math.random()<.1)}S.probe=S.wafer.indexOf('Q');drawWafer()}
+function drawWafer(){const c=wEl.children;S.wafer.forEach((s,i)=>c[i].className=i===S.probe?'P':s);const tot=S.wafer.filter(s=>s!=='N').length,g=S.wafer.filter(s=>s==='G').length;$('#kgd').textContent=(S.probe>=0?'검사 중… ':'')+`양품 다이(KGD) ${g} / ${tot}`+(S.probe<0?` · ${Math.round(g/tot*100)}%`:'')}
+setInterval(()=>{if(S.probe<0)return;S.wafer[S.probe]=S.bad[S.probe]?'B':'G';const n=S.wafer.indexOf('Q',S.probe+1);S.probe=n;drawWafer()},60);
+
+/* ---------- 패키지 그림 ---------- */
+function drawPkg(){const l=S.hand,svg=$('#pkg');if(!l){svg.innerHTML=`<rect x="30" y="18" width="100" height="60" rx="4" fill="none" stroke="var(--rule)" stroke-width="2" stroke-dasharray="5 4"/>`;$('#pkgtxt').textContent='트레이 없음';return}
+const tested=l.bin>0,bad=l.state==='FAIL';let h='';
+for(let k=0;k<5;k++){h+=`<rect x="14" y="${24+k*11}" width="18" height="5" fill="var(--cu)"/><rect x="128" y="${24+k*11}" width="18" height="5" fill="var(--cu)"/>`}
+h+=`<rect x="28" y="12" width="104" height="72" rx="5" fill="var(--emc)"/>`;
+const dc=i=>!tested?'#8b939c':bad&&(l.type==='STD'||i===1)?'var(--bad)':'var(--ok)';
+if(l.type==='STD'){h+=`<rect x="62" y="30" width="36" height="36" rx="2" fill="${dc(0)}"/>`}
+else{h+=`<rect x="38" y="58" width="84" height="10" fill="#6d5a45"/>`;for(let i=0;i<3;i++)h+=`<rect x="${42+i*27}" y="30" width="22" height="26" rx="2" fill="${dc(i)}"/>`}
+h+=`<text x="80" y="24" text-anchor="middle" fill="#fff" style="stroke:none;font:500 9px 'IBM Plex Mono',monospace">${esc(l.name)}</text>`;
+svg.innerHTML=h;$('#pkgtxt').textContent=(l.type==='STD'?'일반 패키지 · 다이 1개':'2.5D · 칩렛 3개 + 인터포저')+(tested?` · BIN ${l.bin}`:'')}
+
+/* ---------- 분류 서보 ---------- */
+function drawArm(){$('#arm').innerHTML=`<g style="transform-origin:80px 14px;transform:rotate(${90-S.arm}deg);transition:transform .45s"><rect x="76" y="10" width="8" height="46" rx="4" fill="var(--cu)"/></g><circle cx="80" cy="14" r="9" fill="var(--emc)"/>`+[1,2,3].map(b=>{const a=(90-ANG[b])*Math.PI/180,x=80-Math.sin(a)*52,y=14+Math.cos(a)*52;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${b===1?'var(--ok)':b===2?'var(--hold)':'var(--bad)'}"/>`}).join('');
+$('#bins').innerHTML=[['BIN 1','양품'],['BIN 2','값 이탈'],['BIN 3','오픈/숏']].map((b,i)=>`<div><b>${S.bins[i+1]}</b>${b[0]}<br>${b[1]}</div>`).join('')}
+let armTimer=0;
+function sort(bin){S.arm=ANG[bin];drawArm();clearTimeout(armTimer);armTimer=setTimeout(()=>{S.arm=90;drawArm()},1500)}
+
+/* ---------- 본딩 ---------- */
+const pct=v=>(v-KMIN)/(KMAX-KMIN)*100;
+$('#meter .spec').style.cssText=`left:${pct(LCL)}%;width:${pct(UCL)-pct(LCL)}%`;
+function drawBond(){const ok=S.knob>=LCL&&S.knob<=UCL;$('#temp').textContent=S.knob.toFixed(1)+'°C';$('#temp').style.color=ok?'':'var(--bad)';$('#meter .nd').style.left=pct(S.knob)+'%';$('#knob').value=S.knob}
+$('#knob').addEventListener('input',e=>{S.knob=+e.target.value;drawBond();drawOled()});
+setInterval(()=>{S.live.push(S.knob);if(S.live.length>60)S.live.shift();drawSpc()},1000);
+const spc=$('#spc');
+function drawSpc(){const W=spc.clientWidth,H=spc.clientHeight;if(!W)return;const L=8,R=W<520?44:70,tp=10,bt=10;const y=v=>tp+(1-(v-160)/80)*(H-tp-bt),x=i=>L+i*(W-L-R)/59;let h='';
+for(const [v,c,n] of [[UCL,'var(--bad)','UCL'],[TGT,'var(--mute)','목표'],[LCL,'var(--bad)','LCL']])h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="5 4"/><text x="${W-R+6}" y="${y(v)+4}" fill="${c}">${n} ${v}</text>`;
+const pts=S.live.map(v=>Math.max(160,Math.min(240,v)));const off=60-pts.length;
+if(pts.length>1)h+=`<polyline points="${pts.map((v,i)=>`${x(i+off).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--cu)" stroke-width="2.5" stroke-linejoin="round"/>`;
+pts.forEach((v,i)=>{if(v<LCL||v>UCL)h+=`<circle cx="${x(i+off).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="var(--bad)"/>`});
+spc.innerHTML=h}
+const spcRO=new ResizeObserver(drawSpc);spcRO.observe(spc);
+
+/* ---------- OLED / LED / 자막 ---------- */
+function msg(a,b){S.msg={a,b,until:Date.now()+3000};drawOled()}
+function drawOled(){const o=$('#oled');if(S.msg&&Date.now()<S.msg.until){o.innerHTML=`<div class="l1">${esc(S.msg.a)}</div><div>${esc(S.msg.b)}</div>`;return}
+const ok=S.knob>=LCL&&S.knob<=UCL,g=S.wafer.filter(s=>s==='G').length,t=S.wafer.filter(s=>s!=='N').length;o.innerHTML=`<div>BOND (SPEC ${LCL}-${UCL})</div><div class="l1">${S.knob.toFixed(1)}C ${ok?'OK':'OUT'}</div><div>KGD ${g}/${t}</div>`}
+setInterval(drawOled,300);
+function led(c){S.led=c;for(const k of ['r','y','g'])$('#led-'+k).classList.toggle('on',c===k)}
+function cap(n,t){$('#cap').innerHTML=`<span>${esc(n)}</span><div>${esc(t)}</div>`}
+
+/* ---------- 토큰 이동 ---------- */
+function moveTok(id){S.tokAt=id;const tok=$('#tok'),line=$('#line'),el=$(id);if(!S.hand){tok.style.opacity=0;return}const a=line.getBoundingClientRect(),b=el.getBoundingClientRect();tok.textContent=S.hand.name;tok.style.left=(b.left-a.left+b.width/2)+'px';tok.style.top=(b.top-a.top+b.height/2)+'px';tok.style.opacity=id==='#pkg'?0:1}
+function flash(id){const p=$(id);p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),700)}
+
+/* ---------- Lot ---------- */
+function newLot(type,defect){const l={name:'LOT-00'+S.seq++,type,defect,state:'WAIT',bin:0,steps:[]};S.lots.push(l);S.hand=l;moveTok('#pkg');render();return l}
+function step(l,st,v,ok){l.steps.push({st,t:now(),v,ok})}
+function measure(l){let R=l.type==='STD'?(l.defect==='open'?Infinity:l.defect==='short'?0:1e4):(l.defect==='open'?Infinity:l.defect==='short'?6600:9900);
+const mv=R===Infinity?3150:3300*R/(R+1e4);return Math.max(0,Math.round(mv+Math.random()*30-15))}
+function classify(mv){if(mv<=T.short)return[3,'SHORT'];if(mv>=T.open)return[3,'OPEN'];if(mv>=T.lo&&mv<=T.hi)return[1,'PASS'];return[2,'PARAM']}
+const reasonKo=mv=>{const r=classify(mv)[1];return r==='PARAM'?'값 이탈':r};
+function scan(where){const l=S.hand;if(!l){msg('NO TRAY','PICK A LOT');return}
+flash('#pad-'+where);moveTok('#pad-'+where);
+if(where==='bond'){if(l.state==='HOLD'){led('r');msg(l.name,'ALREADY ON HOLD')}else{const c=S.knob,ok=c>=LCL&&c<=UCL;step(l,'BOND',c,ok);if(ok){l.state='RUN';led('y');msg('BOND OK',`${l.name}  ${c.toFixed(1)}C`)}else{l.state='HOLD';led('r');msg('AUTO HOLD',`${l.name} ${c.toFixed(1)}C OUT`)}}}
+if(where==='test'){if(l.state==='HOLD'){step(l,'BLOCK',0,false);led('r');msg('HOLD LOT','BLOCKED '+l.name)}else if(l.state==='WAIT'){step(l,'ROUTE',0,false);led('r');msg('ROUTE ERR','BOND FIRST '+l.name)}else{const mv=measure(l),[bin,r]=classify(mv);step(l,'TEST',mv,bin===1);l.bin=bin;l.state=bin===1?'PASS':'FAIL';S.bins[bin]++;sort(bin);led(bin===1?'g':'r');msg(`BIN ${bin} ${r}`,`${l.name}  ${mv}mV`)}}
+if(where==='query'){S.sel=l;msg(l.name,`${l.type}  ${l.state}  BIN ${l.bin}`)}
+render()}
+const last=(l,n)=>[...l.steps].reverse().find(s=>s.st===n);
+function render(){drawPkg();drawArm();
+$('#hand').textContent='손에 든 트레이: '+(S.hand?`${S.hand.name} (${S.hand.type==='STD'?'일반':'2.5D'})`:'없음 (Lot 목록에서 행을 누르면 집습니다)');
+$('#lots').innerHTML=S.lots.length?S.lots.map((l,i)=>{const b=last(l,'BOND'),t=last(l,'TEST');return `<tr class="pick${l===S.hand?' hand':''}" data-i="${i}" tabindex="0"><td data-l="Lot">${esc(l.name)}</td><td data-l="종류">${esc(l.type)}</td><td data-l="상태"><span class="tag ${l.state}">${l.state}</span></td><td data-l="Bin" class="n">${l.bin||'-'}</td><td data-l="본딩" class="n" style="${b&&!b.ok?'color:var(--bad);font-weight:700':''}">${b?b.v.toFixed(1)+'°C':'-'}</td><td data-l="테스트" class="n">${t?reasonKo(t.v):'-'}</td></tr>`}).join(''):`<tr><td colspan="6" class="empty">아직 투입한 Lot이 없습니다.</td></tr>`;
+const l=S.sel,d=$('#detail');if(!l){d.innerHTML='<p class="empty">조회 리더에 트레이를 찍으면 이력과 원인이 나타납니다.</p>';return}
+let h=`<p><b>${esc(l.name)}</b> · ${l.type==='STD'?'일반 패키지':'2.5D 칩렛 패키지'} <span class="tag ${l.state}">${l.state}</span></p><div class="scroll"><table><tbody>`;
+h+=l.steps.map(s=>`<tr><td class="n">T+${s.t}s</td><td>${NAMES[s.st]}</td><td class="n">${s.st==='BOND'?s.v.toFixed(1)+'°C':s.st==='TEST'?reasonKo(s.v)+' '+s.v+'mV':''}</td><td style="color:${s.ok?'var(--ok)':'var(--bad)'};font-weight:700">${s.ok?'정상':'이상'}</td></tr>`).join('')+'</tbody></table></div>';
+const bad=l.steps.find(s=>s.st==='BOND'&&!s.ok);
+if(bad)h+=`<div class="cause"><b>원인 추적:</b> T+${bad.t}s 본딩 온도 ${bad.v.toFixed(1)}°C가 관리 한계(${LCL}~${UCL}°C)를 벗어남 → 시스템이 자동 HOLD, 테스트 투입 차단</div>`;
+else if(l.state==='FAIL'){const t=last(l,'TEST');h+=`<div class="cause"><b>원인 추적:</b> 본딩은 정상. 파이널 테스트 ${reasonKo(t.v)} → 패키지 내부 불량 의심${l.type==='2.5D'?'. 칩렛 하나만 불량이어도 패키지 전체 폐기':''}</div>`}
+d.innerHTML=h}
+$('#lots').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr||S.busy)return;S.hand=S.lots[+tr.dataset.i];moveTok('#pkg');render()});
+$('#lots').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
+$('#ltype').addEventListener('change',()=>{const two=$('#ltype').value==='2.5D';$('#ldef').options[1].text=two?'칩렛 1개 오픈':'오픈 불량';$('#ldef').options[2].text=two?'칩렛 1개 숏':'숏 불량'});
+$('#bnew').addEventListener('click',()=>newLot($('#ltype').value,$('#ldef').value));
+for(const w of ['bond','test','query'])$('#b-'+w).addEventListener('click',()=>scan(w));
+function reset(){S.lots=[];S.sel=null;S.hand=null;S.bins=[0,0,0,0];S.seq=41;S.knob=200;S.live=[];led('');newWafer();drawBond();moveTok('#pkg');render();msg('RESET','NEW WAFER LOADED');cap('READY','자동 시연을 누르면 3분 시연 시나리오를 1분 안에 보여줍니다.')}
+$('#breset').addEventListener('click',()=>{if(!S.busy)reset()});
+$('#bcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#json').textContent);$('#bcopy').textContent='복사됨'}catch(e){$('#bcopy').textContent='복사 실패'}setTimeout(()=>$('#bcopy').textContent='복사',1500)});
+
+/* ---------- 자동 시연 ---------- */
+async function knobTo(v,ms){const a=S.knob,n=Math.max(1,Math.round(ms/50));for(let i=1;i<=n;i++){S.knob=Math.round((a+(v-a)*i/n)*2)/2;drawBond();await wait(50)}}
+async function demo(){if(S.busy)return;S.busy=true;document.querySelectorAll('.ctl button,.ctl select,.ctl input').forEach(b=>b.disabled=true);
+reset();S.live=Array(8).fill(200);
+cap('1/9','① 웨이퍼 프로브 테스트: 불량 다이(빨강)는 패키징 전에 걸러냅니다 (KGD)');await wait(4200);
+cap('2/9','LOT-0041 일반 패키지 투입 → ③ 본딩 리더에 찍기 (200°C, 정상)');newLot('STD','ok');await wait(1400);scan('bond');await wait(2600);
+cap('3/9','④ 파이널 테스트: 오픈/숏 측정 → BIN 1 양품, 서보가 분류');scan('test');await wait(3200);
+cap('4/9','공정 이상 발생: 본딩 온도가 228°C로 상승 → 관리도에 이탈 점');await knobTo(228,1800);await wait(2400);
+cap('5/9','LOT-0042 (2.5D) 본딩 → 관리 상한 초과, 시스템이 자동 HOLD');newLot('2.5D','ok');await wait(1400);scan('bond');await wait(3200);
+cap('6/9','작업자가 실수로 테스트에 넣어도 → 투입 차단');scan('test');await wait(3200);
+cap('7/9','설비 조치: 온도 200°C 복구. LOT-0043 (2.5D, 칩렛 1개 숏) 투입');await knobTo(200,1200);newLot('2.5D','short');await wait(1200);scan('bond');await wait(2200);
+cap('8/9','칩렛 하나만 불량이어도 → 2.5D 패키지 전체가 BIN 2로 폐기');scan('test');await wait(3800);
+cap('9/9','⑤ 면접관이 LOT-0042를 조회 → 원인: 본딩 온도 228°C, 자동 HOLD');S.hand=S.lots[1];moveTok('#pkg');render();await wait(1200);scan('query');await wait(5200);
+cap('END','불량은 어디서 왔고, 시스템은 어떻게 막았나');
+document.querySelectorAll('.ctl button,.ctl select,.ctl input').forEach(b=>b.disabled=false);S.busy=false}
+$('#bdemo').addEventListener('click',demo);
+window.addEventListener('resize',()=>moveTok(S.tokAt||'#pkg'));
+
+/* ---------- 시작: 진행 중인 모습으로 연다 ---------- */
+newWafer();drawBond();S.live=Array.from({length:40},()=>200+Math.round((Math.random()*8-4)*2)/2);drawSpc();
+newLot('STD','ok');scan('bond');scan('test');newLot('2.5D','ok');S.knob=226;step(S.hand,'BOND',226,false);S.hand.state='HOLD';S.knob=200;drawBond();S.sel=S.hand;led('');S.msg=null;render();moveTok('#pkg');drawOled();
+}
+</script>
+</body>
+</html>
