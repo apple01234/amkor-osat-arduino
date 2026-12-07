@@ -7,7 +7,5 @@ void wafermapSetup();
 void wafermapLoop();
 void wafermapNew();  // 새 웨이퍼를 올리고 프로브 테스트를 다시 시작
 bool wafermapProbing();
-int wafermapGood();
-int wafermapTotal();
-// 64글자: '.'=웨이퍼 밖, '?'=미검사, 'G'=양품, 'B'=불량 (행 우선, 왼쪽 위부터)
-String wafermapString();
+uint8_t wafermapGood();
+uint8_t wafermapTotal();

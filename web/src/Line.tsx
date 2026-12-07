@@ -1,4 +1,4 @@
-// 위쪽: 다섯 스테이션 라인, 조작반, 대시보드
+// 위쪽: 다섯 스테이션 라인, 조작반, 기록(펌웨어는 시리얼 모니터·플로터로 내보냄)
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import * as Slider from '@radix-ui/react-slider'
 import * as Toggle from '@radix-ui/react-toggle-group'
@@ -219,7 +219,7 @@ export function LineSim({ api }: { api: Api }) {
     {
       n: '05', title: '이력 조회',
       body: <>
-        <small className="text-[13px] leading-snug text-fab-mute">불량 Lot을 찍으면 대시보드에 원인이 뜹니다. 면접관이 직접 찍는 곳.</small>
+        <small className="text-[13px] leading-snug text-fab-mute">불량 Lot을 찍으면 OLED에 원인이 뜹니다. 면접관이 직접 찍는 곳.</small>
         <Pad id="pad-query" label="조회 리더" tall hit={S.flash === 'query'} padRef={el => { spots.current.query = el }} />
       </>,
     },
@@ -252,12 +252,12 @@ export function LineSim({ api }: { api: Api }) {
         <p className="text-[15px]">{S.cap[1]}</p>
       </div>
 
-      {/* 조작반 + 대시보드 */}
+      {/* 조작반 + 기록 */}
       <div className="mt-8 grid gap-10 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="flex flex-col gap-5">
           <div className="min-h-[104px] border-[6px] border-[#1b1d20] bg-black px-3 py-2.5 font-mono text-[13px] leading-snug text-[#f2f2ee]">
             {oledMsg
-              ? <><div className="my-1 text-[22px] leading-tight">{oledMsg.a}</div><div>{oledMsg.b}</div></>
+              ? <><div className="my-1 text-[22px] leading-tight">{oledMsg.a}</div><div>{oledMsg.b}</div>{oledMsg.c && <div>{oledMsg.c}</div>}</>
               : <><div>BOND (SPEC {LCL}-{UCL})</div><div className="my-1 text-[22px] leading-tight">{S.knob.toFixed(1)}C {ok ? 'OK' : 'OUT'}</div><div>KGD {good}/{tot}</div></>}
           </div>
           <div className="flex items-center gap-3 font-mono text-[11px] text-fab-mute">
@@ -303,7 +303,7 @@ export function LineSim({ api }: { api: Api }) {
         </div>
 
         <div className="grid content-start gap-8 md:grid-cols-2">
-          <Box title="③ 본딩 온도 관리도 · 최근 60초" className="md:col-span-2"><Spc live={S.live} /></Box>
+          <Box title="③ 본딩 온도 관리도 · 최근 60초 (실물은 시리얼 플로터)" className="md:col-span-2"><Spc live={S.live} /></Box>
 
           <Box title="Lot 목록">
             <div className="overflow-x-auto">
@@ -329,7 +329,7 @@ export function LineSim({ api }: { api: Api }) {
             </div>
           </Box>
 
-          <Box title="⑤ 선택한 Lot 이력">
+          <Box title="⑤ 선택한 Lot 이력 (실물은 시리얼 모니터)">
             {!sel ? <p className="text-[14px] text-fab-mute">조회 리더에 트레이를 찍으면 이력과 원인이 나타납니다.</p> : (
               <div>
                 <p className="mb-2 flex items-center gap-2 text-[14px]"><span className="font-mono">{sel.name}</span><span className="text-fab-mute">{sel.type === 'STD' ? '일반 패키지' : '2.5D 칩렛 패키지'}</span><Tag s={sel.state} /></p>

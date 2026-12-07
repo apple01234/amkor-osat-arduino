@@ -7,7 +7,7 @@ enum : uint8_t { NONE, UNTESTED, GOOD, BAD };
 static Adafruit_NeoPixel px(64, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
 static uint8_t die[64];   // 화면에 보이는 상태
 static bool isBad[64];    // 미리 정해 둔 정답 (검사하면서 드러남)
-static int probeIdx = -1; // 지금 검사 중인 칸, -1이면 검사 끝
+static int8_t probeIdx = -1; // 지금 검사 중인 칸, -1이면 검사 끝
 static uint32_t nextStepAt = 0;
 
 static bool onWafer(int x, int y) {
@@ -57,7 +57,7 @@ void wafermapNew() {
   probeIdx = -1;
   nextStepAt = millis();
   // 첫 번째 웨이퍼 칸부터 검사 시작
-  for (int i = 0; i < 64; i++) {
+  for (int8_t i = 0; i < 64; i++) {
     if (die[i] != NONE) { probeIdx = i; break; }
   }
   render();
@@ -68,8 +68,8 @@ void wafermapLoop() {
   nextStepAt = millis() + WAFER_PROBE_STEP_MS;
 
   die[probeIdx] = isBad[probeIdx] ? BAD : GOOD;
-  int next = -1;
-  for (int i = probeIdx + 1; i < 64; i++) {
+  int8_t next = -1;
+  for (int8_t i = probeIdx + 1; i < 64; i++) {
     if (die[i] != NONE) { next = i; break; }
   }
   probeIdx = next;
@@ -78,22 +78,14 @@ void wafermapLoop() {
 
 bool wafermapProbing() { return probeIdx >= 0; }
 
-int wafermapGood() {
-  int n = 0;
+uint8_t wafermapGood() {
+  uint8_t n = 0;
   for (uint8_t s : die) n += (s == GOOD);
   return n;
 }
 
-int wafermapTotal() {
-  int n = 0;
+uint8_t wafermapTotal() {
+  uint8_t n = 0;
   for (uint8_t s : die) n += (s != NONE);
   return n;
-}
-
-String wafermapString() {
-  static const char SYM[] = {'.', '?', 'G', 'B'};
-  String s;
-  s.reserve(64);
-  for (uint8_t st : die) s += SYM[st];
-  return s;
 }

@@ -2,7 +2,7 @@
 #pragma once
 #include <Arduino.h>
 
-using ScanHandler = void (*)(int reader, const String& uid);
+using ScanHandler = void (*)(uint8_t reader, const char* uid);
 
 void traceSetup();
 void traceLoop(ScanHandler onScan);

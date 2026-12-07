@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 struct TestResult {
-  int mv;
+  int16_t mv;
   uint8_t bin;         // 1=PASS, 2=값 이탈(PARAM), 3=OPEN/SHORT
   const char* reason;  // "PASS" | "PARAM" | "OPEN" | "SHORT"
 };

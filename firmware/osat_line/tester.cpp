@@ -1,5 +1,5 @@
 #include "tester.h"
-#include <ESP32Servo.h>
+#include <Servo.h>
 #include "config.h"
 
 static Servo sorter;
@@ -8,15 +8,14 @@ static bool returning = false;
 
 void testerSetup() {
   pinMode(PIN_TEST_ADC, INPUT);
-  sorter.setPeriodHertz(50);
   sorter.attach(PIN_SERVO, 500, 2400);  // SG90
   sorter.write(SERVO_HOME);
 }
 
 TestResult testerRun() {
   uint32_t sum = 0;
-  for (int i = 0; i < 16; i++) sum += analogReadMilliVolts(PIN_TEST_ADC);
-  int mv = sum / 16;
+  for (uint8_t i = 0; i < 16; i++) sum += analogRead(PIN_TEST_ADC);  // 0~1023 (5V 기준)
+  int16_t mv = (int16_t)((sum / 16) * 5000UL / 1023);
 
   if (mv <= TEST_SHORT_MV) return {mv, 3, "SHORT"};
   if (mv >= TEST_OPEN_MV) return {mv, 3, "OPEN"};

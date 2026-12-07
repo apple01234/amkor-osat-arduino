@@ -2,7 +2,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 
 export const LCL = 185, UCL = 215, TGT = 200, KMIN = 150, KMAX = 250
-const T = { short: 200, open: 2900, lo: 1450, hi: 1850 }
+const T = { short: 300, open: 4500, lo: 2250, hi: 2750 }
 export const ANG = [90, 30, 90, 150] // [0]=중립, BIN1..3
 
 export type LotType = 'STD' | '2.5D'
@@ -34,13 +34,13 @@ function measure(l: Lot) {
   const R = l.type === 'STD'
     ? (l.defect === 'open' ? Infinity : l.defect === 'short' ? 0 : 1e4)
     : (l.defect === 'open' ? Infinity : l.defect === 'short' ? 6600 : 9900)
-  const mv = R === Infinity ? 3150 : (3300 * R) / (R + 1e4)
+  const mv = R === Infinity ? 4980 : (5000 * R) / (R + 1e4)
   return Math.max(0, Math.round(mv + Math.random() * 30 - 15))
 }
 
 export type Fab = {
   t0: number; lots: Lot[]; sel: Lot | null; hand: Lot | null; knob: number; live: number[]
-  wafer: Die[]; bad: boolean[]; probe: number; msg: { a: string; b: string; until: number } | null
+  wafer: Die[]; bad: boolean[]; probe: number; msg: { a: string; b: string; c: string; until: number } | null
   led: Led; bins: number[]; seq: number; arm: number; busy: boolean; tokAt: Spot; flash: Where | null
   cap: [string, string]
 }
@@ -83,7 +83,7 @@ export function useFab() {
   const S = ref.current
   const now = () => Math.floor((Date.now() - S.t0) / 1000)
 
-  const msg = (a: string, b: string) => { S.msg = { a, b, until: Date.now() + 3000 } }
+  const msg = (a: string, b: string, c = '', ms = 3000) => { S.msg = { a, b, c, until: Date.now() + ms } }
   const step = (l: Lot, st: StepName, v: number, ok: boolean) => l.steps.push({ st, t: now(), v, ok })
 
   function sort(bin: number) {
@@ -113,23 +113,28 @@ export function useFab() {
       else {
         const c = S.knob, ok = inSpec(c)
         step(l, 'BOND', c, ok)
-        if (ok) { l.state = 'RUN'; S.led = 'y'; msg('BOND OK', `${l.name}  ${c.toFixed(1)}C`) }
-        else { l.state = 'HOLD'; S.led = 'r'; msg('AUTO HOLD', `${l.name} ${c.toFixed(1)}C OUT`) }
+        if (ok) { l.state = 'RUN'; S.led = 'y'; msg('BOND OK', `${l.name} ${c.toFixed(1)}C`) }
+        else { l.state = 'HOLD'; S.led = 'r'; msg('AUTO HOLD', `${l.name} ${c.toFixed(1)}C`, 'OUT OF SPEC') }
       }
     }
     if (where === 'test') {
-      if (l.state === 'HOLD') { step(l, 'BLOCK', 0, false); S.led = 'r'; msg('HOLD LOT', 'BLOCKED ' + l.name) }
-      else if (l.state === 'WAIT') { step(l, 'ROUTE', 0, false); S.led = 'r'; msg('ROUTE ERR', 'BOND FIRST ' + l.name) }
+      if (l.state === 'HOLD') { step(l, 'BLOCK', 0, false); S.led = 'r'; msg('HOLD LOT', 'BLOCKED', l.name) }
+      else if (l.state === 'WAIT') { step(l, 'ROUTE', 0, false); S.led = 'r'; msg('ROUTE ERR', 'BOND FIRST', l.name) }
       else {
         const mv = measure(l), [bin, r] = classify(mv)
         step(l, 'TEST', mv, bin === 1)
         l.bin = bin; l.state = bin === 1 ? 'PASS' : 'FAIL'; S.bins[bin]++
         sort(bin)
         S.led = bin === 1 ? 'g' : 'r'
-        msg(`BIN ${bin} ${r}`, `${l.name}  ${mv}mV`)
+        msg(`BIN${bin} ${r}`, `${l.name} ${mv}mV`)
       }
     }
-    if (where === 'query') { S.sel = l; msg(l.name, `${l.type}  ${l.state}  BIN ${l.bin}`) }
+    if (where === 'query') {
+      // 펌웨어와 같이: 마지막으로 실패한 공정(투입 차단 제외)을 원인으로 OLED에 띄운다
+      const bad = [...l.steps].reverse().find(s => !s.ok && s.st !== 'BLOCK')
+      const cause = !bad ? 'NO DEFECT' : bad.st === 'BOND' ? `BOND ${bad.v.toFixed(1)}C OUT` : bad.st === 'TEST' ? `TEST ${bad.v}mV` : 'SKIPPED BOND'
+      S.sel = l; msg(l.name, `${l.type} ${l.state} BIN${l.bin}`, cause, 6000)
+    }
     bump()
   }
 

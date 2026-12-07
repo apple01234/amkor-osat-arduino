@@ -8,7 +8,7 @@
 - [docs/script.md](docs/script.md): 3분 발표 대본, 30초 자기소개, 역할별 「본인이 한 일」 1분 답변
 - [art/poster.png](art/poster.png): 발표 포스터·표지 ([PDF](art/poster.pdf), 디자인 철학 [poster-philosophy.md](art/poster-philosophy.md))
 - [art/known-good.html](art/known-good.html): 표지용 제너러티브 아트 (브라우저로 열기, 철학 [known-good.md](art/known-good.md))
-- [firmware/osat_line/](firmware/osat_line/): ESP32 펌웨어 (Arduino IDE에서 `osat_line.ino` 열기)
+- [firmware/osat_line/](firmware/osat_line/): Arduino Uno 펌웨어 (Arduino IDE에서 `osat_line.ino` 열기)
 
 ## 웹페이지 고치기
 

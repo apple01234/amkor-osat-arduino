@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useFab } from './fab'
 import { useTheme } from './theme'
 import { LineSim } from './Line'
-import { BUILD, FILES, JSON_SAMPLE, PKGS, SCRIPT, TROUBLE, WIRE } from './data'
+import { BUILD, FILES, SERIAL_SAMPLE, PKGS, SCRIPT, TROUBLE, WIRE } from './data'
 
 const NAV: [string, string][] = [
   ['video', '시연 영상'], ['parts', '구성과 배선'], ['build', '만드는 순서'],
@@ -59,7 +59,7 @@ export default function App() {
   const { theme, toggle } = useTheme()
   const [copied, setCopied] = useState('복사')
   const copy = async () => {
-    try { await navigator.clipboard.writeText(JSON_SAMPLE); setCopied('복사됨') } catch { setCopied('복사 실패') }
+    try { await navigator.clipboard.writeText(SERIAL_SAMPLE); setCopied('복사됨') } catch { setCopied('복사 실패') }
     setTimeout(() => setCopied('복사'), 1500)
   }
 
@@ -68,7 +68,7 @@ export default function App() {
       <header className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-[max(4vw,16px)] pb-4 pt-7">
         <span className="text-[15px] font-semibold">Amkor Mini Fab</span>
         <div className="flex items-center gap-5">
-          <span className="hidden text-[13px] text-fab-mute sm:inline">4인 팀 · ESP32 후공정 라인 모형</span>
+          <span className="hidden text-[13px] text-fab-mute sm:inline">4인 팀 · Arduino Uno 후공정 라인 모형</span>
           <button onClick={toggle} aria-label={theme === 'dark' ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기'}
             className="min-h-8 border border-fab-rule px-3 text-[13px] text-fab-mute hover:border-fab-ink hover:text-fab-ink">
             {theme === 'dark' ? '라이트 모드' : '다크 모드'}
@@ -85,7 +85,7 @@ export default function App() {
               <p className="mt-2 text-[17px]">발표 주제: 불량은 어디서 왔고, 시스템은 어떻게 막았나</p>
             </div>
             <p className="text-[15px] text-fab-mute">
-              ESP32 하나로 만드는 후공정 라인 모형의 구현 가이드입니다. 아래 라인은 실제 펌웨어와 같은 판정 기준으로 동작하는 시뮬레이터예요.
+              Arduino Uno 하나로 만드는 후공정 라인 모형의 구현 가이드입니다. 아래 라인은 실제 펌웨어와 같은 판정 기준으로 동작하는 시뮬레이터예요.
               <b className="font-normal text-fab-ink"> 자동 시연</b>을 누르거나 직접 Lot을 넣어 보세요.
             </p>
           </div>
@@ -112,17 +112,18 @@ export default function App() {
         </Section>
 
         <Section id="parts" title="구성과 배선">
-          <p className="mb-6 text-[15px] text-fab-mute">ESP32 하나에 모두 연결합니다. 납땜 없이 브레드보드와 점퍼선으로만 연결합니다. 핀 번호는 <code>firmware/osat_line/config.h</code>와 같고, 보드를 바꾸면 그 파일만 고치면 됩니다.</p>
-          <Table head={['부품', '부품 쪽 핀', 'ESP32 GPIO', '전원', '주의']} rows={WIRE} />
+          <p className="mb-6 text-[15px] text-fab-mute">우노 하나에 모두 연결합니다. 납땜 없이 브레드보드와 점퍼선으로만 연결합니다. 핀 번호는 <code>firmware/osat_line/config.h</code>와 같고, 보드를 바꾸면 그 파일만 고치면 됩니다.</p>
+          <Table head={['부품', '부품 쪽 핀', '우노 핀', '전원', '주의']} rows={WIRE} />
+          <p className="mt-3 text-[13px] text-fab-mute">5V 어댑터는 우노 DC 잭(7~12V용)에 꽂지 말고 브레드보드 전원 줄에 연결하고, 우노는 노트북 USB로 켭니다. GND는 모두 공통. RC522는 3.3V 부품이라 전원은 3.3V 강압 모듈에서, 우노 쪽 신호는 레벨 변환 모듈을 거쳐 넣습니다.</p>
           <div className="mt-10 grid gap-10 xl:grid-cols-2">
             <div>
               <h3 className="mb-3 text-[16px] font-semibold">오픈/숏 측정 회로</h3>
-              <Pre>{`3.3V ── [기준 저항 10kΩ] ──┬── GPIO35 (ADC)
-                            │
-                      [패키지 리드 2개]
-                            │
-                           GND`}</Pre>
-              <p className="mt-3 text-[13px] text-fab-mute">측정 전압 = 3.3V × R / (R + 10kΩ). 양품 10kΩ ≈ 1650mV, 숏 ≈ 0mV, 오픈 ≈ 3100mV 이상.</p>
+              <Pre>{`5V ── [기준 저항 10kΩ] ──┬── A1 (아날로그 입력)
+                          │
+                    [패키지 리드 2개]
+                          │
+                         GND`}</Pre>
+              <p className="mt-3 text-[13px] text-fab-mute">측정 전압 = 5V × R / (R + 10kΩ). 양품 10kΩ ≈ 2500mV, 숏 ≈ 0mV, 오픈 ≈ 5000mV.</p>
             </div>
             <div>
               <h3 className="mb-3 text-[16px] font-semibold">패키지 만들기</h3>
@@ -132,7 +133,7 @@ export default function App() {
         </Section>
 
         <Section id="build" title="만드는 순서">
-          <p className="mb-2 text-[15px]">4명이 ESP32를 하나씩 들고 자기 모듈만 먼저 살립니다. 모듈이 혼자 동작해야 합칠 때 문제가 어디서 생겼는지 바로 보여요.</p>
+          <p className="mb-2 text-[15px]">우노 2대 이상으로 나눠 각자 자기 모듈만 먼저 살립니다. 모듈이 혼자 동작해야 합칠 때 문제가 어디서 생겼는지 바로 보여요.</p>
           <p className="mb-8 text-[13px] text-fab-mute">일정 기준: D1~2 준비, D3~7 모듈, D8~10 통합(D10 기능 동결), D11~12 외관·촬영, D13~14 리허설.</p>
           <ol className="grid gap-x-10 gap-y-8 md:grid-cols-2">
             {BUILD.map((b, i) => (
@@ -165,10 +166,10 @@ export default function App() {
           </div>
           <div className="mt-10">
             <div className="mb-3 flex items-baseline justify-between gap-4">
-              <h3 className="text-[16px] font-semibold">Lot 하나의 데이터 <span className="text-[13px] text-fab-mute">(대시보드 <code>/api/state</code>의 일부)</span></h3>
+              <h3 className="text-[16px] font-semibold">이력 조회 때 시리얼 모니터 출력 <span className="text-[13px] text-fab-mute">(OLED에는 위 두 번째·세 번째 줄만)</span></h3>
               <button onClick={copy} className="min-h-8 border border-fab-rule px-3 text-[13px] hover:border-fab-ink">{copied}</button>
             </div>
-            <Pre>{JSON_SAMPLE}</Pre>
+            <Pre>{SERIAL_SAMPLE}</Pre>
           </div>
         </Section>
 
