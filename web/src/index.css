@@ -4,17 +4,17 @@
 
 /* Sorted Silence: 흑연 바탕, 가는 글자, 붉은색은 불량 한 곳에만, 금빛은 연결에만 */
 @layer base {
-  /* 다크: 흑연 바탕 (기본) */
+  /* 라이트: 종이 바탕 (기본). 붉은색·금빛은 밝은 바탕에서 읽히도록 한 단계 진하게 */
   :root {
-    --fab-bg: 14 15 18; --fab-panel: 19 21 25; --fab-rule: 36 39 45; --fab-dim: 74 79 87;
-    --fab-mute: 141 146 154; --fab-ink: 233 231 226; --fab-red: 224 71 90; --fab-gold: 201 162 74;
-    color-scheme: dark;
-  }
-  /* 라이트: 종이 바탕. 붉은색·금빛은 밝은 바탕에서 읽히도록 한 단계 진하게 */
-  :root[data-theme='light'] {
     --fab-bg: 245 243 238; --fab-panel: 236 233 226; --fab-rule: 220 216 207; --fab-dim: 176 170 160;
     --fab-mute: 101 105 112; --fab-ink: 22 24 28; --fab-red: 196 44 58; --fab-gold: 150 112 30;
     color-scheme: light;
+  }
+  /* 다크: 흑연 바탕 */
+  :root[data-theme='dark'] {
+    --fab-bg: 14 15 18; --fab-panel: 19 21 25; --fab-rule: 36 39 45; --fab-dim: 74 79 87;
+    --fab-mute: 141 146 154; --fab-ink: 233 231 226; --fab-red: 224 71 90; --fab-gold: 201 162 74;
+    color-scheme: dark;
   }
   html { scroll-padding-top: 56px; }
   body { @apply bg-fab-bg text-fab-ink font-sans antialiased; font-size: 16px; line-height: 1.65; overflow-x: clip; }

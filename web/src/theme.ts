@@ -1,4 +1,4 @@
-// 라이트·다크 모드. 고른 값이 없으면 기기 설정을 따른다.
+// 라이트·다크 모드. 기본은 라이트이고, 고른 값이 있으면 그것을 따른다.
 import { useState } from 'react'
 
 export type Theme = 'light' | 'dark'
@@ -7,14 +7,13 @@ const KEY = 'minifab-theme'
 function saved(): Theme | null {
   try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null } catch { return null }
 }
-const system = (): Theme => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
 const apply = (t: Theme) => { document.documentElement.dataset.theme = t }
 
 /** 첫 화면을 그리기 전에 부른다 (깜빡임 방지) */
-export const initTheme = () => apply(saved() ?? system())
+export const initTheme = () => apply(saved() ?? 'light')
 
 export function useTheme() {
-  const [theme, set] = useState<Theme>(() => (document.documentElement.dataset.theme as Theme) || 'dark')
+  const [theme, set] = useState<Theme>(() => (document.documentElement.dataset.theme as Theme) || 'light')
   const toggle = () => {
     const t: Theme = theme === 'dark' ? 'light' : 'dark'
     apply(t); set(t)
