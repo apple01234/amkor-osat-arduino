@@ -10,7 +10,6 @@ module.exports = {
       fontFamily: {
         sans: ['"IBM Plex Sans KR"', 'system-ui', 'sans-serif'],
         mono: ['"DM Mono"', 'ui-monospace', 'monospace'],
-        jura: ['Jura', 'sans-serif'],
       },
       colors: {
         fab: {

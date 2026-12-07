@@ -18,14 +18,14 @@ export function Tag({ s }: { s: State }) {
   const c = s === 'FAIL' ? 'bg-fab-red text-fab-bg border-fab-red'
     : s === 'HOLD' ? 'text-fab-red border-fab-red'
     : s === 'PASS' ? 'text-fab-ink border-fab-ink/60' : 'text-fab-mute border-fab-rule'
-  return <span className={cx('inline-block border px-1.5 font-mono text-[11px] leading-[18px] tracking-wider', c)}>{s}</span>
+  return <span className={cx('inline-block border px-1.5 font-mono text-[11px] leading-[18px]', c)}>{s}</span>
 }
 
 function Label({ n, children }: { n: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline gap-2 whitespace-nowrap">
-      <span className="font-mono text-[11px] text-fab-mute">{n}</span>
-      <h3 className="text-[15px] font-normal">{children}</h3>
+      <span className="text-[14px] text-fab-mute">{'①②③④⑤'[Number(n) - 1]}</span>
+      <h3 className="text-[15px] font-semibold">{children}</h3>
     </div>
   )
 }
@@ -33,7 +33,7 @@ function Label({ n, children }: { n: string; children: ReactNode }) {
 function Pad({ id, label, hit, tall, padRef }: { id: string; label: string; hit: boolean; tall?: boolean; padRef: (el: HTMLDivElement | null) => void }) {
   return (
     <div id={id} ref={padRef}
-      className={cx('grid place-items-center border border-dashed font-mono text-[11px] tracking-wider transition-colors duration-300',
+      className={cx('grid place-items-center border border-dashed text-[13px] transition-colors duration-300',
         tall ? 'h-16' : 'h-8', hit ? 'border-fab-gold bg-fab-gold/15 text-fab-ink' : 'border-fab-dim text-fab-mute')}>
       {label}
     </div>
@@ -206,21 +206,21 @@ export function LineSim({ api }: { api: Api }) {
     {
       n: '03', title: '본딩 + 자동 홀드',
       body: <>
-        <span className={cx('whitespace-nowrap text-[28px] font-extralight leading-none tabular-nums', !ok && 'text-fab-red')}>{S.knob.toFixed(1)}°C</span>
+        <span className={cx('whitespace-nowrap text-[28px] font-light leading-none tabular-nums', !ok && 'text-fab-red')}>{S.knob.toFixed(1)}°C</span>
         <div className="relative mt-1 h-[3px] bg-fab-rule">
           <div className="absolute inset-y-0 bg-fab-ink/40" style={{ left: `${pct(LCL)}%`, width: `${pct(UCL) - pct(LCL)}%` }} />
           <div className={cx('absolute -top-2 h-[19px] w-[2px] -translate-x-1/2 transition-[left] duration-200', ok ? 'bg-fab-ink' : 'bg-fab-red')} style={{ left: `${pct(S.knob)}%` }} />
         </div>
         <small className="font-mono text-[11px] text-fab-mute">SPEC {LCL}–{UCL}°C</small>
-        <Pad id="pad-bond" label="BOND READER" hit={S.flash === 'bond'} padRef={el => { spots.current.bond = el }} />
+        <Pad id="pad-bond" label="본딩 리더" hit={S.flash === 'bond'} padRef={el => { spots.current.bond = el }} />
       </>,
     },
-    { n: '04', title: '파이널 테스트', body: <><Arm S={S} /><Pad id="pad-test" label="TEST READER" hit={S.flash === 'test'} padRef={el => { spots.current.test = el }} /></> },
+    { n: '04', title: '파이널 테스트', body: <><Arm S={S} /><Pad id="pad-test" label="테스트 리더" hit={S.flash === 'test'} padRef={el => { spots.current.test = el }} /></> },
     {
       n: '05', title: '이력 조회',
       body: <>
         <small className="text-[13px] leading-snug text-fab-mute">불량 Lot을 찍으면 대시보드에 원인이 뜹니다. 면접관이 직접 찍는 곳.</small>
-        <Pad id="pad-query" label="QUERY READER" tall hit={S.flash === 'query'} padRef={el => { spots.current.query = el }} />
+        <Pad id="pad-query" label="조회 리더" tall hit={S.flash === 'query'} padRef={el => { spots.current.query = el }} />
       </>,
     },
   ]
@@ -232,11 +232,9 @@ export function LineSim({ api }: { api: Api }) {
     <>
       {/* 라인 */}
       <div ref={line} id="line" className="relative">
-        <div aria-hidden className="absolute left-0 right-0 top-[7px] hidden h-px bg-fab-gold/60 lg:block" />
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
           {stations.map(s => (
             <section key={s.n} id={'s-' + s.n} className={cx('relative flex flex-col gap-3', s.n === '05' && 'col-span-2 sm:col-span-1')}>
-              <span aria-hidden className="relative z-[1] block h-[15px] w-[15px] border border-fab-gold bg-fab-bg" />
               <Label n={s.n}>{s.title}</Label>
               {s.body}
             </section>
@@ -267,7 +265,7 @@ export function LineSim({ api }: { api: Api }) {
               <i key={k} className="h-3 w-3 rounded-full transition-all"
                 style={S.led === k ? { background: k === 'r' ? '#ff5d63' : k === 'y' ? '#f2b632' : '#45c07a', boxShadow: `0 0 10px ${k === 'r' ? '#ff5d63' : k === 'y' ? '#f2b632' : '#45c07a'}` } : { background: C.rule }} />
             ))}
-            <span>STATUS LED</span>
+            <span className="font-sans text-[12px]">상태 LED</span>
           </div>
 
           <Box title="Lot 투입">
@@ -362,7 +360,7 @@ export function LineSim({ api }: { api: Api }) {
 function Cause({ children }: { children: ReactNode }) {
   return (
     <div className="mt-3 border-l-2 border-fab-red py-1 pl-3 text-[14px]">
-      <span className="mr-2 font-mono text-[11px] tracking-[.14em] text-fab-red">TRACE</span>{children}
+      <span className="mr-2 text-[13px] font-semibold text-fab-red">원인</span>{children}
     </div>
   )
 }
