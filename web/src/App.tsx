@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useFab } from './fab'
+import { useTheme } from './theme'
 import { LineSim } from './Line'
 import { BUILD, FILES, JSON_SAMPLE, PKGS, SCRIPT, TROUBLE, WIRE } from './data'
 
@@ -53,11 +54,12 @@ function Table({ head, rows, num = [], nw = [] }: { head: string[]; rows: (strin
 }
 
 const Pre = ({ children }: { children: string }) => (
-  <pre className="overflow-x-auto border border-fab-rule bg-black/40 px-4 py-3 font-mono text-[13px] leading-relaxed text-fab-ink">{children}</pre>
+  <pre className="overflow-x-auto border border-fab-rule bg-fab-panel px-4 py-3 font-mono text-[13px] leading-relaxed text-fab-ink">{children}</pre>
 )
 
 export default function App() {
   const api = useFab()
+  const { theme, toggle } = useTheme()
   const [copied, setCopied] = useState('복사')
   const copy = async () => {
     try { await navigator.clipboard.writeText(JSON_SAMPLE); setCopied('복사됨') } catch { setCopied('복사 실패') }
@@ -66,9 +68,18 @@ export default function App() {
 
   return (
     <>
-      <header className="mx-auto flex max-w-[1240px] items-baseline justify-between gap-4 px-[max(4vw,16px)] pb-4 pt-7">
+      <header className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-[max(4vw,16px)] pb-4 pt-7">
         <span className="font-jura text-[15px] font-medium tracking-[.22em]">AMKOR MINI FAB</span>
-        <span className="hidden font-mono text-[11px] tracking-[.08em] text-fab-mute sm:inline">BACK-END LINE MODEL · ESP32</span>
+        <div className="flex items-center gap-5">
+          <span className="hidden font-mono text-[11px] tracking-[.08em] text-fab-mute sm:inline">BACK-END LINE MODEL · ESP32</span>
+          <button onClick={toggle} aria-label={theme === 'dark' ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기'}
+            className="flex min-h-8 items-center gap-2 border border-fab-rule px-2.5 font-mono text-[11px] tracking-[.08em] text-fab-mute transition-colors hover:border-fab-gold hover:text-fab-ink">
+            <span aria-hidden className="relative h-2.5 w-2.5 overflow-hidden rounded-full border border-current">
+              <span className={`absolute inset-y-0 left-0 w-1/2 bg-current transition-transform duration-300 ${theme === 'light' ? 'translate-x-full' : ''}`} />
+            </span>
+            {theme === 'dark' ? 'LIGHT' : 'DARK'}
+          </button>
+        </div>
       </header>
       <div className="mx-auto max-w-[1240px] px-[max(4vw,16px)]"><div className="h-px bg-fab-dim" /></div>
 

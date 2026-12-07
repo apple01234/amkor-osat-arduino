@@ -9,6 +9,7 @@ import {
 
 type Api = ReturnType<typeof useFab>
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+const C = { red: 'rgb(var(--fab-red))', ink: 'rgb(var(--fab-ink))', dim: 'rgb(var(--fab-dim))', mute: 'rgb(var(--fab-mute))', gold: 'rgb(var(--fab-gold))', rule: 'rgb(var(--fab-rule))', bg: 'rgb(var(--fab-bg))' }
 const pct = (v: number) => ((v - KMIN) / (KMAX - KMIN)) * 100
 
 /* ---------- 작은 부품 ---------- */
@@ -61,7 +62,7 @@ function Pkg({ l }: { l: Lot | null }) {
   if (!l) {
     return (
       <>
-        <svg viewBox="0 0 160 96" className="block w-full"><rect x="30" y="18" width="100" height="60" fill="none" stroke="#4a4f57" strokeDasharray="4 4" /></svg>
+        <svg viewBox="0 0 160 96" className="block w-full"><rect x="30" y="18" width="100" height="60" fill="none" stroke={C.dim} strokeDasharray="4 4" /></svg>
         <small className="text-[13px] text-fab-mute">트레이 없음</small>
       </>
     )
@@ -72,9 +73,9 @@ function Pkg({ l }: { l: Lot | null }) {
     <>
       <svg viewBox="0 0 160 96" className="block w-full">
         {[0, 1, 2, 3, 4].map(k => (
-          <g key={k} fill="#c9a24a"><rect x="14" y={24 + k * 11} width="18" height="4" /><rect x="128" y={24 + k * 11} width="18" height="4" /></g>
+          <g key={k} fill={C.gold}><rect x="14" y={24 + k * 11} width="18" height="4" /><rect x="128" y={24 + k * 11} width="18" height="4" /></g>
         ))}
-        <rect x="28" y="12" width="104" height="72" fill="#060708" stroke="#24272d" />
+        <rect x="28" y="12" width="104" height="72" fill="#060708" stroke={C.rule} />
         {l.type === 'STD'
           ? <rect x="62" y="32" width="36" height="36" fill={dc(0)} />
           : <><rect x="38" y="60" width="84" height="8" fill="#3a3226" />{[0, 1, 2].map(i => <rect key={i} x={42 + i * 27} y="32" width="22" height="24" fill={dc(i)} />)}</>}
@@ -91,12 +92,12 @@ function Arm({ S }: { S: Fab }) {
       <svg viewBox="0 0 160 74" className="block w-full">
         {[1, 2, 3].map(b => {
           const a = ((90 - ANG[b]) * Math.PI) / 180, x = 80 - Math.sin(a) * 52, y = 14 + Math.cos(a) * 52
-          return <circle key={b} cx={x.toFixed(1)} cy={y.toFixed(1)} r="4.5" fill={b === 1 ? 'none' : b === 2 ? 'none' : '#e0475a'} stroke={b === 1 ? '#e9e7e2' : '#e0475a'} strokeWidth="1.5" />
+          return <circle key={b} cx={x.toFixed(1)} cy={y.toFixed(1)} r="4.5" fill={b === 3 ? C.red : 'none'} stroke={b === 1 ? C.ink : C.red} strokeWidth="1.5" />
         })}
         <g style={{ transformOrigin: '80px 14px', transform: `rotate(${90 - S.arm}deg)`, transition: 'transform .45s' }}>
-          <rect x="78" y="12" width="4" height="44" fill="#c9a24a" />
+          <rect x="78" y="12" width="4" height="44" fill={C.gold} />
         </g>
-        <circle cx="80" cy="14" r="7" fill="#0e0f12" stroke="#8d929a" />
+        <circle cx="80" cy="14" r="7" fill={C.bg} stroke={C.mute} />
       </svg>
       <div className="grid grid-cols-3 text-center font-mono text-[11px] leading-tight text-fab-mute">
         {[['BIN 1', '양품'], ['BIN 2', '값 이탈'], ['BIN 3', '오픈/숏']].map(([b, k], i) => (
@@ -125,14 +126,14 @@ function Spc({ live }: { live: number[] }) {
     <div ref={box} className="h-[180px]">
       {W > 0 && (
         <svg width={W} height={H} className="block">
-          {([[UCL, '#e0475a', 'UCL'], [TGT, '#4a4f57', 'TGT'], [LCL, '#e0475a', 'LCL']] as const).map(([v, c, n]) => (
+          {([[UCL, C.red, 'UCL'], [TGT, C.dim, 'TGT'], [LCL, C.red, 'LCL']] as const).map(([v, c, n]) => (
             <g key={n}>
               <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={c} strokeDasharray="3 5" strokeWidth="1" />
-              <text x={W - R + 8} y={y(v) + 4} fill={c === '#4a4f57' ? '#8d929a' : c} style={{ font: '11px "DM Mono",monospace' }}>{n} {v}</text>
+              <text x={W - R + 8} y={y(v) + 4} fill={c === C.dim ? C.mute : c} style={{ font: '11px "DM Mono",monospace' }}>{n} {v}</text>
             </g>
           ))}
-          {pts.length > 1 && <polyline points={pts.map((v, i) => `${x(i + off).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke="#e9e7e2" strokeWidth="1.5" strokeLinejoin="round" />}
-          {pts.map((v, i) => (!inSpec(v) ? <circle key={i} cx={x(i + off)} cy={y(v)} r="3.5" fill="#e0475a" /> : null))}
+          {pts.length > 1 && <polyline points={pts.map((v, i) => `${x(i + off).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={C.ink} strokeWidth="1.5" strokeLinejoin="round" />}
+          {pts.map((v, i) => (!inSpec(v) ? <circle key={i} cx={x(i + off)} cy={y(v)} r="3.5" fill={C.red} /> : null))}
         </svg>
       )}
     </div>
@@ -145,7 +146,7 @@ function Btn({ pri, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> &
   return (
     <button {...p}
       className={cx('min-h-11 border px-3 text-[14px] transition-colors disabled:cursor-default disabled:opacity-40',
-        pri ? 'border-fab-ink bg-fab-ink text-fab-bg hover:bg-white' : 'border-fab-rule bg-transparent text-fab-ink hover:border-fab-gold',
+        pri ? 'border-fab-ink bg-fab-ink text-fab-bg hover:opacity-85' : 'border-fab-rule bg-transparent text-fab-ink hover:border-fab-gold',
         className)} />
   )
 }
@@ -264,7 +265,7 @@ export function LineSim({ api }: { api: Api }) {
           <div className="flex items-center gap-3 font-mono text-[11px] text-fab-mute">
             {(['r', 'y', 'g'] as const).map(k => (
               <i key={k} className="h-3 w-3 rounded-full transition-all"
-                style={S.led === k ? { background: k === 'r' ? '#ff5d63' : k === 'y' ? '#f2b632' : '#45c07a', boxShadow: `0 0 10px ${k === 'r' ? '#ff5d63' : k === 'y' ? '#f2b632' : '#45c07a'}` } : { background: '#24272d' }} />
+                style={S.led === k ? { background: k === 'r' ? '#ff5d63' : k === 'y' ? '#f2b632' : '#45c07a', boxShadow: `0 0 10px ${k === 'r' ? '#ff5d63' : k === 'y' ? '#f2b632' : '#45c07a'}` } : { background: C.rule }} />
             ))}
             <span>STATUS LED</span>
           </div>
@@ -316,7 +317,7 @@ export function LineSim({ api }: { api: Api }) {
                     return (
                       <tr key={l.name} tabIndex={0} onClick={() => api.pick(l)} onKeyDown={e => e.key === 'Enter' && api.pick(l)}
                         className={cx('cursor-pointer hover:bg-fab-panel', l === S.hand && 'bg-fab-panel')}>
-                        <td className={cx('whitespace-nowrap border-b border-fab-rule px-1.5 py-1.5 font-mono text-[12px]', l === S.hand && 'shadow-[inset_2px_0_#c9a24a]')}>{l.name}</td>
+                        <td className={cx('whitespace-nowrap border-b border-fab-rule px-1.5 py-1.5 font-mono text-[12px]', l === S.hand && 'shadow-[inset_2px_0_rgb(var(--fab-gold))]')}>{l.name}</td>
                         <td className="border-b border-fab-rule px-1.5 font-mono text-[12px] text-fab-mute">{l.type}</td>
                         <td className="border-b border-fab-rule px-1.5"><Tag s={l.state} /></td>
                         <td className="border-b border-fab-rule px-1.5 text-right tabular-nums">{l.bin || '–'}</td>

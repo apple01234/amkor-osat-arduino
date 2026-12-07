@@ -14,8 +14,8 @@ module.exports = {
       },
       colors: {
         fab: {
-          bg: '#0e0f12', panel: '#131519', rule: '#24272d', dim: '#4a4f57',
-          mute: '#8d929a', ink: '#e9e7e2', red: '#e0475a', gold: '#c9a24a',
+          ...Object.fromEntries(['bg', 'panel', 'rule', 'dim', 'mute', 'ink', 'red', 'gold']
+            .map(k => [k, `rgb(var(--fab-${k}) / <alpha-value>)`])),
         },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
